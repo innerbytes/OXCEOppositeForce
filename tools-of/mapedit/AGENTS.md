@@ -1,0 +1,39 @@
+This is OXCE Opposite Force Map Editor
+It is designed to view and edit maps metadata, like spawn points in WYSIWYG manner.
+
+Please do not change the `AGENTS.md` file, unless user explicitly asks to do so.
+
+## Code design
+
+Prefer JavaScript modules and functions for organizing code. Use classes when several instances with separate state are needed, or when a specific design pattern requires them.
+
+Avoid exporting of any entities that are not used in the production code. Using in tests should not be a reason to export an entity. All tests must be black boxed and rely only on the public API of the modules.
+
+Put the public API of a module at the top, followed by internal helper functions and constants.
+
+## Architecture
+
+- It's very important to follow the architecture and dependency rules strictly. Always follow the architecture and dependency rules in `architecture.md`
+- If the task you are working on requires any changes in architecture, stop and ask, instead of making hacky code just to fit the current architecture.
+
+## Visuals
+
+- Follow all the web design best practices, including responsive layouts, accessibility, and performance optimization.
+- Any responsive design should be done using CSS media queries and flexible layouts. JavaScript usage for this goal should be minimal and only when the layout cannot be achieved with CSS alone.
+- The movement/animation in the project should be always framerate independent, ensuring consistent behavior regardless of the performance of the device.
+
+## Accessibility
+
+- Follow the best keyboard navigation accessibility practices, ensuring that all interactive elements can be accessed and operated using the keyboard alone.
+- The impaired vision and other accessibility is nice to have, but is not a top priority compared to keyboard navigation.
+
+## README file
+
+The `README.md` file should provide an overview of the map editor, including its purpose, installation instructions, usage guidelines, and any relevant references or links for further information.
+
+- Keep the readme file up to date, short and concise, focus on experienced user / developers who are familiar with the map editor.
+- The readme is about usage only. Never leak any implementation details or internal logic in the `README.md` file.
+
+## References
+
+- When needing to impement editor related logic, you can refer to `paths.yml` : `MapViewer` path to check the actual C# source code of the legacy map viewer.
