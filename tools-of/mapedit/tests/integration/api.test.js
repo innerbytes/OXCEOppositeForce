@@ -1,0 +1,139 @@
+import { afterEach, expect, it } from 'vitest';
+import { mkdtemp, mkdir, writeFile, rm, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { once } from 'node:events';
+import { createServerApp } from '../../src/server/app.js';
+import { createHttpRepository } from '../../src/infrastructure/repository.js';
+import { createEditor } from '../../src/application/editor.js';
+import { createBinaryFixture } from '../fixtures/ufo.js';
+
+const cleanups = [];
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+});
+
+it('Api_SyntheticInstallation_LoadsDomainThroughRealHttpAndListsUnmappedFiles', async () => {
+  // Arrange
+  const fixture = createBinaryFixture();
+  fixture.files.set('MAPS/MAP3.MAP', fixture.files.get('MAPS/UFO1A.MAP'));
+  const { url } = await startFixture(fixture.files);
+  const editor = createEditor(
+    createHttpRepository({ baseUrl: `${url}/api/v1` }),
+  );
+  // Act
+  const catalog = await editor.listFragments();
+  const loaded = await editor.loadFragment('UFO1A');
+  const unavailable = await fetch(`${url}/api/v1/fragments/MAP3`);
+  // Assert
+  expect(catalog.fragments).toHaveLength(2);
+  expect(
+    catalog.fragments.find((fragment) => fragment.id === 'MAP3').status,
+  ).toBe('uncatalogued');
+  expect(loaded.map).toMatchObject({
+    id: 'UFO1A',
+    width: 2,
+    height: 1,
+    levels: 2,
+  });
+  expect(loaded.map.parts).toHaveLength(4);
+  expect(unavailable.status).toBe(409);
+  expect((await unavailable.json()).error.message).toMatch(/mapping/);
+});
+
+it('Api_MissingTerrain_ReportsOnlyAffectedFragmentUnavailable', async () => {
+  // Arrange
+  const fixture = createBinaryFixture();
+  fixture.files.delete('TERRAIN/UFO1.PCK');
+  const { url } = await startFixture(fixture.files);
+  // Act
+  const catalog = await fetch(`${url}/api/v1/catalog`).then((response) =>
+    response.json(),
+  );
+  const response = await fetch(`${url}/api/v1/fragments/UFO1A`);
+  // Assert
+  expect(catalog.fragments[0].status).toBe('missing-assets');
+  expect(response.status).toBe(422);
+  expect((await response.json()).error.message).toContain('UFO1.PCK');
+});
+
+it('Api_AssetRegistry_RejectsUnknownResourcesAndSymlinkEscape', async () => {
+  // Arrange
+  const { url, root } = await startFixture(createBinaryFixture().files);
+  const manifest = await fetch(`${url}/api/v1/fragments/UFO1A`).then(
+    (response) => response.json(),
+  );
+  const secret = path.join(root, 'outside.txt');
+  await writeFile(secret, 'must not be served');
+  const resource = path.join(root, 'game/TERRAIN/UFO1.PCK');
+  await rm(resource);
+  await symlink(secret, resource);
+  // Act
+  const unknown = await fetch(`${url}/api/v1/assets/not-registered`);
+  const escaped = await fetch(
+    `${url}/api/v1/assets/${manifest.terrainSets[1].pck}`,
+  );
+  // Assert
+  expect(unknown.status).toBe(404);
+  expect(escaped.status).toBe(403);
+  expect(await escaped.text()).not.toContain('must not be served');
+});
+
+it('Api_UnsupportedPalette_ReportsUnsupportedInstallation', async () => {
+  // Arrange
+  const fixture = createBinaryFixture();
+  fixture.files.set('GEODATA/PALETTES.DAT', new Uint8Array(2322));
+  const { url } = await startFixture(fixture.files);
+  // Act
+  const game = await fetch(`${url}/api/v1/game`).then((response) =>
+    response.json(),
+  );
+  const catalog = await fetch(`${url}/api/v1/catalog`);
+  // Assert
+  expect(game.status).toBe('unsupported');
+  expect(catalog.status).toBe(503);
+});
+
+it('Api_MissingConfiguration_ProvidesSetupInstructions', async () => {
+  // Arrange
+  const root = await mkdtemp(path.join(tmpdir(), 'mapedit-config-'));
+  cleanups.push(() => rm(root, { recursive: true, force: true }));
+  const app = await createServerApp({
+    configurationFile: path.join(root, 'paths.yml'),
+  });
+  const url = await listen(app);
+  // Act
+  const game = await fetch(`${url}/api/v1/game`).then((response) =>
+    response.json(),
+  );
+  // Assert
+  expect(game.status).toBe('configuration-error');
+  expect(game.message).toContain('paths.example.yml');
+});
+
+async function startFixture(files) {
+  const root = await mkdtemp(path.join(tmpdir(), 'mapedit-api-'));
+  cleanups.push(() => rm(root, { recursive: true, force: true }));
+  for (const [relative, bytes] of files) {
+    const destination = path.join(root, 'game', relative);
+    await mkdir(path.dirname(destination), { recursive: true });
+    await writeFile(destination, bytes);
+  }
+  const configurationFile = path.join(root, 'paths.yml');
+  await writeFile(
+    configurationFile,
+    `XCOM: ${JSON.stringify(path.join(root, 'game'))}\n`,
+  );
+  const app = await createServerApp({
+    configurationFile,
+    distDirectory: path.join(root, 'dist'),
+  });
+  return { url: await listen(app), root };
+}
+
+async function listen(app) {
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  cleanups.push(() => new Promise((resolve) => server.close(resolve)));
+  return `http://127.0.0.1:${server.address().port}`;
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.vite/
+test-results/
+playwright-report/
+artifacts/
+**/__screenshots__/
+.playwright-mcp/
+paths.yml
+*.log
+.DS_Store

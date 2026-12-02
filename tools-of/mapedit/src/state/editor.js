@@ -1,0 +1,102 @@
+import { createStore } from 'zustand/vanilla';
+
+/** Owns the current domain model and coordinates UI state around the injected application API. */
+export function createEditorStore(editor) {
+  let latestLoad = 0;
+  let pendingCatalog;
+  return createStore((set, get) => ({
+    game: null,
+    fragments: [],
+    catalogStatus: 'idle',
+    catalogError: null,
+    map: null,
+    assets: null,
+    activeFragmentId: null,
+    loading: false,
+    error: null,
+    activeLevel: 0,
+    selection: null,
+    cameraCommand: null,
+    loadCatalog() {
+      if (pendingCatalog) return pendingCatalog;
+      set({ catalogStatus: 'loading', catalogError: null });
+      pendingCatalog = editor
+        .listFragments()
+        .then(({ game, fragments }) =>
+          set({ game, fragments, catalogStatus: 'ready' }),
+        )
+        .catch((error) =>
+          set({ catalogStatus: 'error', catalogError: error.message }),
+        )
+        .finally(() => {
+          pendingCatalog = null;
+        });
+      return pendingCatalog;
+    },
+    async openFragment(id) {
+      const request = ++latestLoad;
+      set({
+        activeFragmentId: id,
+        loading: true,
+        error: null,
+        map: null,
+        assets: null,
+        selection: null,
+        activeLevel: 0,
+      });
+      try {
+        const { map, assets } = await editor.loadFragment(id);
+        if (request === latestLoad) set({ map, assets, loading: false });
+      } catch (error) {
+        if (request === latestLoad)
+          set({ error: error.message, loading: false });
+      }
+    },
+    changeLevel(delta) {
+      const { map, activeLevel, selection } = get();
+      if (!map) return;
+      const level = Math.min(map.levels - 1, Math.max(0, activeLevel + delta));
+      set({
+        activeLevel: level,
+        selection: selection
+          ? editor.selectTile(map, { ...selection, z: level })
+          : null,
+      });
+    },
+    selectTile(coordinates) {
+      const { map, activeLevel } = get();
+      set({
+        selection: coordinates
+          ? editor.selectTile(map, { ...coordinates, z: activeLevel })
+          : null,
+      });
+    },
+    moveSelection(dx, dy) {
+      const { map, selection, activeLevel } = get();
+      if (!map) return;
+      const x = Math.max(
+        0,
+        Math.min(
+          map.width - 1,
+          (selection?.x ?? Math.floor(map.width / 2)) + dx,
+        ),
+      );
+      const y = Math.max(
+        0,
+        Math.min(
+          map.height - 1,
+          (selection?.y ?? Math.floor(map.height / 2)) + dy,
+        ),
+      );
+      set({ selection: editor.selectTile(map, { x, y, z: activeLevel }) });
+    },
+    commandCamera(type) {
+      set((state) => ({
+        cameraCommand: {
+          type,
+          sequence: (state.cameraCommand?.sequence ?? 0) + 1,
+        },
+      }));
+    },
+  }));
+}

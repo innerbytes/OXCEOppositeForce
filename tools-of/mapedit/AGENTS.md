@@ -37,3 +37,8 @@ The `README.md` file should provide an overview of the map editor, including its
 ## References
 
 - When needing to impement editor related logic, you can refer to `paths.yml` : `MapViewer` path to check the actual C# source code of the legacy map viewer.
+
+## Test structure
+
+- Keep unit tests beside the module they test, using matching names such as `module.js` and `module.test.js` (or `Component.jsx` and `Component.test.jsx`).
+- Use the `tests/` folder for integration and end-to-end tests that exercise several modules together.

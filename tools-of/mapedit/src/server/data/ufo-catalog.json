@@ -1,0 +1,265 @@
+[
+  {
+    "group": "Ships",
+    "category": "UFO",
+    "terrains": ["UFO1"],
+    "fragments": ["UFO1A"]
+  },
+  {
+    "group": "Ships",
+    "category": "UFO",
+    "terrains": ["U_EXT02", "U_WALL02", "U_BITS"],
+    "fragments": ["UFO_110", "UFO_120"]
+  },
+  {
+    "group": "Ships",
+    "category": "UFO",
+    "terrains": ["U_EXT02", "U_WALL02", "U_DISEC2", "U_BITS"],
+    "fragments": ["UFO_130", "UFO_170"]
+  },
+  {
+    "group": "Ships",
+    "category": "UFO",
+    "terrains": ["U_EXT02", "U_WALL02", "U_OPER2", "U_BITS"],
+    "fragments": ["UFO_140"]
+  },
+  {
+    "group": "Ships",
+    "category": "UFO",
+    "terrains": ["U_EXT02", "U_WALL02", "U_PODS", "U_BITS"],
+    "fragments": ["UFO_150", "UFO_160"]
+  },
+  {
+    "group": "Ships",
+    "category": "Craft",
+    "terrains": ["AVENGER"],
+    "fragments": ["AVENGER"]
+  },
+  {
+    "group": "Ships",
+    "category": "Craft",
+    "terrains": ["LIGHTNIN"],
+    "fragments": ["LIGHTNIN"]
+  },
+  {
+    "group": "Ships",
+    "category": "Craft",
+    "terrains": ["PLANE"],
+    "fragments": ["PLANE"]
+  },
+  {
+    "group": "Landscapes",
+    "category": "X-COM base",
+    "terrains": ["XBASE1", "XBASE2"],
+    "fragments": [
+      "XBASE_00",
+      "XBASE_01",
+      "XBASE_02",
+      "XBASE_03",
+      "XBASE_04",
+      "XBASE_05",
+      "XBASE_06",
+      "XBASE_07",
+      "XBASE_08",
+      "XBASE_09",
+      "XBASE_10",
+      "XBASE_11",
+      "XBASE_12",
+      "XBASE_13",
+      "XBASE_14",
+      "XBASE_15",
+      "XBASE_16",
+      "XBASE_17",
+      "XBASE_18",
+      "XBASE_19",
+      "XBASE_20"
+    ]
+  },
+  {
+    "group": "Landscapes",
+    "category": "Alien base",
+    "terrains": ["U_BASE", "U_WALL02", "U_PODS", "BRAIN"],
+    "fragments": [
+      "UBASE_00",
+      "UBASE_01",
+      "UBASE_02",
+      "UBASE_03",
+      "UBASE_04",
+      "UBASE_05",
+      "UBASE_06",
+      "UBASE_07",
+      "UBASE_08",
+      "UBASE_09",
+      "UBASE_10",
+      "UBASE_11",
+      "UBASE_12",
+      "UBASE_13",
+      "UBASE_14",
+      "UBASE_15"
+    ]
+  },
+  {
+    "group": "Landscapes",
+    "category": "Cultivated",
+    "terrains": ["CULTIVAT", "BARN"],
+    "fragments": [
+      "CULTA00",
+      "CULTA01",
+      "CULTA02",
+      "CULTA03",
+      "CULTA04",
+      "CULTA05",
+      "CULTA06",
+      "CULTA07",
+      "CULTA08",
+      "CULTA09",
+      "CULTA10",
+      "CULTA11",
+      "CULTA12",
+      "CULTA13",
+      "CULTA14",
+      "CULTA15",
+      "CULTA16",
+      "CULTA17",
+      "CULTA18"
+    ]
+  },
+  {
+    "group": "Landscapes",
+    "category": "Desert",
+    "terrains": ["DESERT"],
+    "fragments": [
+      "DESERT00",
+      "DESERT01",
+      "DESERT02",
+      "DESERT03",
+      "DESERT04",
+      "DESERT05",
+      "DESERT06",
+      "DESERT07",
+      "DESERT08",
+      "DESERT09",
+      "DESERT10",
+      "DESERT11"
+    ]
+  },
+  {
+    "group": "Landscapes",
+    "category": "Forest",
+    "terrains": ["FOREST"],
+    "fragments": [
+      "FOREST00",
+      "FOREST01",
+      "FOREST02",
+      "FOREST03",
+      "FOREST04",
+      "FOREST05",
+      "FOREST06",
+      "FOREST07",
+      "FOREST08",
+      "FOREST09",
+      "FOREST10",
+      "FOREST11"
+    ]
+  },
+  {
+    "group": "Landscapes",
+    "category": "Jungle",
+    "terrains": ["JUNGLE"],
+    "fragments": [
+      "JUNGLE00",
+      "JUNGLE01",
+      "JUNGLE02",
+      "JUNGLE03",
+      "JUNGLE04",
+      "JUNGLE05",
+      "JUNGLE06",
+      "JUNGLE07",
+      "JUNGLE08",
+      "JUNGLE09",
+      "JUNGLE10",
+      "JUNGLE11"
+    ]
+  },
+  {
+    "group": "Landscapes",
+    "category": "Mars",
+    "terrains": ["MARS", "U_WALL02"],
+    "fragments": [
+      "MARS00",
+      "MARS01",
+      "MARS02",
+      "MARS03",
+      "MARS04",
+      "MARS05",
+      "MARS06",
+      "MARS07",
+      "MARS08",
+      "MARS09",
+      "MARS10"
+    ]
+  },
+  {
+    "group": "Landscapes",
+    "category": "Mountain",
+    "terrains": ["MOUNT"],
+    "fragments": [
+      "MOUNT00",
+      "MOUNT01",
+      "MOUNT02",
+      "MOUNT03",
+      "MOUNT04",
+      "MOUNT05",
+      "MOUNT06",
+      "MOUNT07",
+      "MOUNT08",
+      "MOUNT09",
+      "MOUNT10",
+      "MOUNT11",
+      "MOUNT12"
+    ]
+  },
+  {
+    "group": "Landscapes",
+    "category": "Polar",
+    "terrains": ["POLAR"],
+    "fragments": [
+      "POLAR00",
+      "POLAR01",
+      "POLAR02",
+      "POLAR03",
+      "POLAR04",
+      "POLAR05",
+      "POLAR06",
+      "POLAR07",
+      "POLAR08",
+      "POLAR09",
+      "POLAR10",
+      "POLAR11",
+      "POLAR12",
+      "POLAR13"
+    ]
+  },
+  {
+    "group": "Landscapes",
+    "category": "Urban",
+    "terrains": ["ROADS", "URBITS", "URBAN", "FRNITURE"],
+    "fragments": [
+      "URBAN00",
+      "URBAN01",
+      "URBAN02",
+      "URBAN03",
+      "URBAN04",
+      "URBAN05",
+      "URBAN06",
+      "URBAN07",
+      "URBAN08",
+      "URBAN09",
+      "URBAN14",
+      "URBAN15",
+      "URBAN16",
+      "URBAN17",
+      "URBAN18"
+    ]
+  }
+]

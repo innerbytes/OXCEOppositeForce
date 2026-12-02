@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+paths.yml
+AGENTS.md
+architecture.md
+node_modules/
+dist/
+coverage/
+artifacts/
+test-results/
+.playwright-mcp/
+**/__screenshots__/

@@ -1,0 +1,104 @@
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { chromium } from 'playwright';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { once } from 'node:events';
+import { createServerApp } from '../../src/server/app.js';
+import { createBinaryFixture } from '../fixtures/ufo.js';
+
+let temporary;
+let server;
+let browser;
+let url;
+beforeAll(async () => {
+  temporary = await mkdtemp(path.join(tmpdir(), 'mapedit-e2e-'));
+  const { files } = createBinaryFixture();
+  files.set('MAPS/MAP3.MAP', files.get('MAPS/UFO1A.MAP'));
+  for (const [relative, bytes] of files) {
+    const destination = path.join(temporary, 'game', relative);
+    await mkdir(path.dirname(destination), { recursive: true });
+    await writeFile(destination, bytes);
+  }
+  const configurationFile = path.join(temporary, 'paths.yml');
+  await writeFile(
+    configurationFile,
+    `XCOM: ${JSON.stringify(path.join(temporary, 'game'))}\n`,
+  );
+  const app = await createServerApp({ configurationFile });
+  server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  url = `http://127.0.0.1:${server.address().port}`;
+  browser = await chromium.launch();
+});
+afterAll(async () => {
+  await browser?.close();
+  if (server) await new Promise((resolve) => server.close(resolve));
+  if (temporary) await rm(temporary, { recursive: true, force: true });
+});
+
+it('Viewer_BuiltApplication_LoadsRealApiRendersAndSupportsKeyboard', async () => {
+  // Arrange
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+  });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(url);
+  // Act
+  await page.getByRole('searchbox', { name: 'Search fragments' }).fill('UFO1A');
+  const fragment = page.getByRole('treeitem', { name: 'UFO1A', exact: true });
+  await fragment.focus();
+  await page.keyboard.press('Enter');
+  const canvas = page.getByRole('img', { name: /UFO1A isometric map/ });
+  await canvas.waitFor();
+  await canvas.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('PageUp');
+  await page.waitForFunction(() =>
+    document.querySelector('[role="status"]').textContent.includes('Z 1'),
+  );
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  await page.getByRole('button', { name: 'Fit map', exact: true }).click();
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('canvas');
+    const pixels = canvas
+      .getContext('2d')
+      .getImageData(0, 0, canvas.width, canvas.height).data;
+    return pixels.some((value, index) => index % 4 === 3 && value > 0);
+  });
+  // Assert
+  expect(await page.title()).toContain('Opposite Force');
+  expect(await canvas.getAttribute('aria-label')).toContain('level 2 of 2');
+  expect(
+    await page
+      .getByRole('button', { name: 'Level up', exact: true })
+      .isDisabled(),
+  ).toBe(true);
+  expect(await page.getByRole('status').textContent()).toContain('X 1');
+  expect(errors).toEqual([]);
+  for (const width of [1440, 1024, 850]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await page.close();
+});
+
+it('Viewer_UnmappedFile_ExplainsMissingMappingWithoutCrashing', async () => {
+  // Arrange
+  const page = await browser.newPage();
+  await page.goto(url);
+  // Act
+  await page.getByRole('searchbox', { name: 'Search fragments' }).fill('MAP3');
+  await page.getByRole('treeitem', { name: 'MAP3', exact: true }).click();
+  const alert = page.getByRole('alert');
+  await alert.waitFor();
+  // Assert
+  expect(await alert.textContent()).toContain('terrain-set mapping');
+  expect(await page.locator('canvas').count()).toBe(0);
+  await page.close();
+});

@@ -1,0 +1,272 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { createMapRenderer } from './renderer.js';
+
+const cleanups = [];
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((cleanup) => cleanup());
+  vi.restoreAllMocks();
+});
+
+it('Renderer_PanAndZoom_KeepsTilePickingInMapCoordinates', async () => {
+  // Arrange
+  const { canvas, renderer, actions } = setupRenderer();
+  renderer.update(createScene());
+  await expect.poll(() => countOpaque(canvas)).toBeGreaterThan(0);
+  // Act
+  await userEvent.click(canvas, { position: { x: 200, y: 198 } });
+  await userEvent.pointer([
+    { target: canvas, coords: { x: 200, y: 198 }, keys: '[MouseMiddle>]' },
+    { target: canvas, coords: { x: 240, y: 218 } },
+    { keys: '[/MouseMiddle]' },
+  ]);
+  await userEvent.click(canvas, { position: { x: 240, y: 218 } });
+  canvas.dispatchEvent(
+    new WheelEvent('wheel', {
+      clientX: canvas.getBoundingClientRect().left + 240,
+      clientY: canvas.getBoundingClientRect().top + 218,
+      deltaY: 100,
+      cancelable: true,
+    }),
+  );
+  await userEvent.click(canvas, { position: { x: 240, y: 218 } });
+  // Assert
+  expect(actions.onSelect.mock.calls).toEqual(
+    Array.from({ length: 3 }, () => [{ x: 0, y: 0, z: 0 }]),
+  );
+});
+
+it('Renderer_SelectionFrame_OccludesBackAndDrawsFrontOverObject', async () => {
+  // Arrange
+  const { canvas, renderer } = setupRenderer();
+  renderer.update({ ...createScene(), selection: { x: 0, y: 0, z: 0 } });
+  // Act
+  await expect.poll(() => countOpaque(canvas)).toBeGreaterThan(0);
+  const pixels = canvas
+    .getContext('2d')
+    .getImageData(0, 0, canvas.width, canvas.height).data;
+  let redPixels = 0;
+  for (let index = 0; index < pixels.length; index += 4)
+    if (pixels[index] === 255 && pixels[index + 1] === 0) redPixels++;
+  // Assert
+  expect(redPixels).toBe(16);
+});
+
+it('Renderer_DifferentRefreshRates_UsesSameElapsedTimeAnimationPhase', () => {
+  // Arrange
+  const queue = new Map();
+  let sequence = 0;
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    queue.set(++sequence, callback);
+    return sequence;
+  });
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) =>
+    queue.delete(id),
+  );
+  const advance = (time) => {
+    const callbacks = [...queue.values()];
+    queue.clear();
+    callbacks.forEach((callback) => callback(time));
+  };
+  const scene = createScene();
+  scene.map.parts[3].frames = [1, 2, 1, 2, 1, 2, 1, 2];
+  const first = setupRenderer();
+  first.renderer.update(scene);
+  // Act
+  advance(0);
+  advance(100);
+  const slow = first.canvas.toDataURL();
+  first.renderer.dispose();
+  const second = setupRenderer();
+  second.renderer.update(scene);
+  for (let time = 0; time <= 100; time += 10) advance(time);
+  const fast = second.canvas.toDataURL();
+  // Assert
+  expect(fast).toBe(slow);
+});
+
+it('Renderer_DisposeAndRecreate_ReleasesOldInputListeners', async () => {
+  // Arrange
+  const first = setupRenderer();
+  first.renderer.update(createScene());
+  first.renderer.dispose();
+  const secondActions = createActions();
+  const second = createMapRenderer(first.canvas, secondActions);
+  cleanups.push(() => second.dispose());
+  second.update(createScene());
+  // Act
+  first.canvas.focus();
+  await userEvent.keyboard('{ArrowRight}');
+  // Assert
+  expect(first.actions.onMoveSelection).not.toHaveBeenCalled();
+  expect(secondActions.onMoveSelection).toHaveBeenCalledExactlyOnceWith(1, 0);
+});
+
+it('Renderer_LevelChange_RevealsUpperFloorAndRetainsGroundFloor', async () => {
+  // Arrange
+  const { canvas, renderer } = setupRenderer();
+  const scene = createScene();
+  scene.map.levels = 2;
+  scene.map.tiles = new Uint8Array([2, 0, 0, 0, 2, 0, 0, 3]);
+  renderer.update(scene);
+  await expect.poll(() => countOpaque(canvas)).toBeGreaterThan(0);
+  const groundBlue = countColor(canvas, 0, 0, 255);
+  // Act
+  renderer.update({ ...scene, activeLevel: 1 });
+  await expect.poll(() => countColor(canvas, 0, 255, 0)).toBeGreaterThan(0);
+  // Assert
+  expect(countColor(canvas, 0, 0, 255)).toBeGreaterThan(groundBlue);
+});
+
+it('Renderer_IntersectingWalls_ClipsNorthWallToRightHalf', async () => {
+  // Arrange
+  const { canvas, renderer } = setupRenderer();
+  const scene = createScene();
+  scene.assets.terrainSets[0].sprites[2] = new Uint8Array(1280).fill(3);
+  scene.map.parts[2].frames = Array(8).fill(1);
+  scene.map.parts[3].frames = Array(8).fill(2);
+  scene.map.tiles = new Uint8Array([0, 2, 3, 0]);
+  renderer.update(scene);
+  await expect.poll(() => countColor(canvas, 255, 0, 0)).toBeGreaterThan(0);
+  const clipped = countColor(canvas, 255, 0, 0);
+  const visibleWestWall = countColor(canvas, 0, 255, 0);
+  // Act
+  renderer.update({
+    ...scene,
+    map: { ...scene.map, tiles: new Uint8Array([0, 0, 3, 0]) },
+  });
+  await expect.poll(() => countColor(canvas, 255, 0, 0)).toBe(clipped * 2);
+  // Assert
+  expect(visibleWestWall).toBeGreaterThan(0);
+});
+
+it('Renderer_ClosedUfoDoor_DoesNotCycleItsFrames', () => {
+  // Arrange
+  const queue = new Map();
+  let sequence = 0;
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    queue.set(++sequence, callback);
+    return sequence;
+  });
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) =>
+    queue.delete(id),
+  );
+  const advance = (time) => {
+    const callbacks = [...queue.values()];
+    queue.clear();
+    callbacks.forEach((callback) => callback(time));
+  };
+  const { canvas, renderer } = setupRenderer();
+  const scene = createScene();
+  scene.map.parts[3] = {
+    ...scene.map.parts[3],
+    frames: [1, 2, 1, 2, 1, 2, 1, 2],
+    ufoDoor: true,
+  };
+  renderer.update(scene);
+  advance(0);
+  const closed = canvas.toDataURL();
+  // Act
+  renderer.update(scene);
+  advance(100);
+  // Assert
+  expect(canvas.toDataURL()).toBe(closed);
+});
+
+function setupRenderer() {
+  const canvas = document.createElement('canvas');
+  canvas.style.width = '400px';
+  canvas.style.height = '300px';
+  canvas.tabIndex = 0;
+  document.body.append(canvas);
+  const actions = createActions();
+  const renderer = createMapRenderer(canvas, actions);
+  cleanups.push(() => {
+    renderer.dispose();
+    canvas.remove();
+  });
+  return { canvas, renderer, actions };
+}
+
+function createActions() {
+  return {
+    onSelect: vi.fn(),
+    onMoveSelection: vi.fn(),
+    onLevelChange: vi.fn(),
+    onZoom: vi.fn(),
+  };
+}
+
+function createScene() {
+  const floor = new Uint8Array(1280);
+  for (let y = 24; y < 40; y++)
+    for (let x = 0; x < 32; x++)
+      if (Math.abs(x - 15.5) / 16 + Math.abs(y - 31.5) / 8 <= 1)
+        floor[y * 32 + x] = 1;
+  const object = new Uint8Array(1280);
+  for (let y = 10; y < 32; y++)
+    for (let x = 8; x < 24; x++) object[y * 32 + x] = 2;
+  const cursor = Array.from({ length: 4 }, () => new Uint8Array(1280));
+  cursor[0][15 * 32 + 10] = 3;
+  cursor[3][30 * 32 + 20] = 3;
+  const palette = new Uint8Array(1024);
+  palette.set([0, 0, 255, 255, 0, 255, 0, 255, 255, 0, 0, 255], 4);
+  const record = {
+    frames: Array(8).fill(0),
+    yOffset: 0,
+    setIndex: 0,
+    ufoDoor: false,
+  };
+  const map = {
+    id: 'TEST',
+    width: 1,
+    height: 1,
+    levels: 1,
+    tiles: new Uint8Array([2, 0, 0, 3]),
+    parts: [
+      { ...record },
+      { ...record },
+      { ...record },
+      { ...record, frames: Array(8).fill(1) },
+    ],
+  };
+  const assets = {
+    palette,
+    cursor,
+    terrainSets: [
+      { sprites: [floor, object, object.map((pixel) => (pixel ? 3 : 0))] },
+    ],
+  };
+  return { map, assets, activeLevel: 0, selection: null };
+}
+
+function countOpaque(canvas) {
+  const pixels = canvas
+    .getContext('2d')
+    .getImageData(0, 0, canvas.width, canvas.height).data;
+  let count = 0;
+  for (let index = 3; index < pixels.length; index += 4)
+    if (pixels[index]) count++;
+  return count;
+}
+
+function countColor(canvas, red, green, blue) {
+  const pixels = canvas
+    .getContext('2d')
+    .getImageData(0, 0, canvas.width, canvas.height).data;
+  let count = 0;
+  for (let index = 0; index < pixels.length; index += 4)
+    if (
+      pixels[index] === red &&
+      pixels[index + 1] === green &&
+      pixels[index + 2] === blue &&
+      pixels[index + 3]
+    )
+      count++;
+  return count;
+}
