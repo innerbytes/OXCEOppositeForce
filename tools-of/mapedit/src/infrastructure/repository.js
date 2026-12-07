@@ -31,9 +31,9 @@ export function createHttpRepository({
         throw new Error(game.message);
       }
 
-      const catalog = await json('/game/catalog');
+      const fragments = await json('/game/catalog');
 
-      return { game, fragments: catalog.fragments };
+      return { game, fragments };
     },
     async loadFragment(id) {
       const manifest = await json(`/game/fragments/${encodeURIComponent(id)}`);

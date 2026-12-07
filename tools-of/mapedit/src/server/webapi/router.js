@@ -1,11 +1,10 @@
-import { Router } from 'express';
 import { createGameController } from './gameController.js';
 import { createAssetsController } from './assetsController.js';
+import { createControllerRouter } from './controllerRouter.js';
 
 export function createApiRouter({ gameDataService, assetsService }) {
-  const router = Router();
-  router.use('/game', createGameController(gameDataService));
-  router.use('/assets', createAssetsController(assetsService));
-
-  return router;
+  return createControllerRouter({
+    ...createGameController(gameDataService),
+    ...createAssetsController(assetsService),
+  });
 }

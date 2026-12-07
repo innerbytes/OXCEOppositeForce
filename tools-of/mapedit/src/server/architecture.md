@@ -10,15 +10,20 @@
 
 ## Web API — `src/server/webapi/`
 
-- Contains thin controller modules using Express Router. The API router mounts controller prefixes; controllers declare HTTP methods and relative paths for named handlers.
-- Controllers validate request syntax, call supplied application services, and map results into HTTP responses.
-- Shared middleware maps application error codes to HTTP statuses and JSON errors, forwarding errors when headers have already been sent.
+- Contains declarative controller modules using express-zod-api. Each controller factory receives a service and returns routing definitions owning a root path; the shared API router composes and attaches them to Express.
+- Endpoints declare HTTP methods and compose input/output schemas from reusable types. Handlers receive validated input, call supplied services, and return plain data or promises without using Express request/response APIs.
+- Reusable schemas live in `webapi/schemas/`, one module per named schema, exported through wrapper objects with `create(z, ...)` methods. They receive Zod as an argument and depend only on other schema modules; endpoint-level composition stays in controllers.
+- Shared endpoint factories and result handlers own JSON and binary transmission. Internal file descriptors are validated separately from transmitted binary content.
+- Each endpoint maps its expected application failures to explicit HTTP errors with public codes and messages. Business-code checks and HTTP mapping stay inside the corresponding endpoint; unexpected failures are wrapped as HTTP 500 errors. Use the shared throwing helper to retain the original cause and keep HTTP 500 details private.
+- Shared middleware formats explicit HTTP errors and handles generic schema and transport failures without recognizing business codes or conditions. It forwards errors when headers have already been sent. Invalid output and unexpected failures are server errors; internal details stay in server logs.
+- Endpoint JSDoc describes purpose and user-facing input/output only. Schemas describe field structure; examples and internal HTTP implementation details are unnecessary.
 - Keeps business decisions and data access in Application.
 
 ### Dependencies
 
 - Application: runtime calls to the supplied service, without importing its implementation.
-- Express and its request/response APIs.
+- express-zod-api and Zod for declarative routing and schema validation.
+- Express and its request/response APIs in shared transport handling only.
 - No frontend layers, bootstrap, or direct access to application data sources.
 
 ## Application — `src/server/application/`
@@ -30,7 +35,7 @@
 ### Dependencies
 
 - Its own application modules, Node APIs, supporting libraries, and server data.
-- No frontend layers, Web API, Express, or bootstrap.
+- No frontend layers, Web API, HTTP frameworks, or bootstrap.
 
 ## Bootstrap — `src/server/*.js`
 

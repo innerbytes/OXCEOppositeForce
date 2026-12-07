@@ -1,17 +1,17 @@
-const errorStatuses = {
-  INVALID_FRAGMENT_ID: 400,
-  INVALID_ASSET_ID: 400,
-  INSTALLATION_UNAVAILABLE: 503,
-  FRAGMENT_NOT_FOUND: 404,
-  ASSET_NOT_FOUND: 404,
-  ASSET_FORBIDDEN: 403,
-  ENDPOINT_NOT_FOUND: 404,
-  ENOENT: 404,
-};
+import { InputValidationError } from 'express-zod-api';
+import createHttpError from 'http-errors';
+
+export function throwHttpError(status, error) {
+  throw createHttpError(status, error.message, {
+    code: error.code,
+    expose: status !== 500,
+    cause: error,
+  });
+}
 
 export function handleUnknownApi(_request, _response, next) {
   next(
-    Object.assign(new Error('Unknown API endpoint.'), {
+    createHttpError(404, 'Unknown API endpoint.', {
       code: 'ENDPOINT_NOT_FOUND',
     }),
   );
@@ -31,28 +31,29 @@ export function handleApiError(error, _request, response, next) {
     return next(error);
   }
 
-  const knownCode = Object.hasOwn(errorStatuses, error.code);
-  const status =
-    error.code === 'FRAGMENT_UNAVAILABLE'
-      ? error.fragmentStatus === 'uncatalogued'
-        ? 409
-        : 422
-      : (knownCode ? errorStatuses[error.code] : error.status) || 500;
-  if (status === 500) {
+  if (error instanceof InputValidationError) {
+    const issue = error.cause.issues.find((issue) => issue.params?.code);
+    error = createHttpError(400, issue?.message || 'Invalid request input.', {
+      code: issue?.params?.code || 'INVALID_INPUT',
+    });
+  }
+
+  const httpError = createHttpError.isHttpError(error);
+  const status = httpError ? error.status : 500;
+  const exposed = httpError && error.expose;
+  if (status >= 500 && !exposed) {
     console.error(error);
   }
 
-  response.status(status).json({
-    error: {
-      code:
-        (knownCode && error.code !== 'ENOENT') ||
-        error.code === 'FRAGMENT_UNAVAILABLE'
-          ? error.code
-          : 'REQUEST_FAILED',
-      message:
-        status === 500
-          ? 'Unable to read game data. Check the server output.'
-          : error.message,
-    },
-  });
+  response
+    .status(status)
+    .type('application/json')
+    .json({
+      error: {
+        code: exposed ? error.code || 'REQUEST_FAILED' : 'REQUEST_FAILED',
+        message: exposed
+          ? error.message
+          : 'Unable to process the request. Check the server output.',
+      },
+    });
 }

@@ -4,12 +4,17 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { handleApiError } from '../../src/server/webapi/middleware.js';
+import { createControllerRouter } from '../../src/server/webapi/controllerRouter.js';
 import { createBinaryFixture } from './ufo.js';
 
-export async function startController(prefix, router, cleanup) {
+export async function startController(prefix, routing, cleanup, onError) {
   const app = express();
-  app.use(prefix, router);
+  app.use(createControllerRouter(routing));
   app.use(handleApiError);
+  if (onError) {
+    app.use(onError);
+  }
+
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   cleanup(() => new Promise((resolve) => server.close(resolve)));

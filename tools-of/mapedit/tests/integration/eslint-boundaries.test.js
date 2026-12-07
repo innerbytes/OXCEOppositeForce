@@ -116,6 +116,9 @@ const nestedCases = [
   },
 ];
 const packageCases = [
+  ['src/server/application/boundaryProbe.js', 'express-zod-api', false],
+  ['src/server/application/boundaryProbe.test.js', 'express-zod-api', false],
+  ['src/server/webapi/boundaryProbe.js', 'express-zod-api', true],
   ['src/server/application/boundaryProbe.js', 'express', false],
   ['src/server/application/internal/boundaryProbe.js', 'express', false],
   ['src/server/application/boundaryProbe.test.js', 'express', false],
@@ -139,6 +142,18 @@ const serverFrontendLibraries = [
   'zustand/vanilla',
 ];
 const serverPackages = [
+  [
+    'src/server/application/internal/boundaryProbe.js',
+    'express-zod-api',
+    false,
+  ],
+  [
+    'src/server/application/internal/boundaryProbe.js',
+    'express-zod-api/documentation',
+    false,
+  ],
+  ['src/server/application/boundaryProbe.test.js', 'express-zod-api', false],
+  ['src/server/webapi/internal/boundaryProbe.js', 'express-zod-api', true],
   ['src/server/application/internal/boundaryProbe.js', 'express', false],
   [
     'src/server/application/internal/boundaryProbe.js',

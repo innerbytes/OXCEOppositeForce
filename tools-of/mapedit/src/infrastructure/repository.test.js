@@ -49,7 +49,7 @@ it('Repository_Catalog_UsesGameRoutesUnderConfiguredBaseUrl', async () => {
   const fragments = [{ id: 'UFO1A', status: 'available' }];
   const responses = new Map([
     ['/viewer/api/v1/game', game],
-    ['/viewer/api/v1/game/catalog', { game: 'ufo', fragments }],
+    ['/viewer/api/v1/game/catalog', fragments],
   ]);
   const request = vi.fn(async (url) => Response.json(responses.get(url)));
   const repository = createHttpRepository({

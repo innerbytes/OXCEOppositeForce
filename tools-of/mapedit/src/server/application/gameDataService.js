@@ -14,7 +14,7 @@ export function getGame() {
 export function listFragments() {
   requireInstallation();
 
-  return { game: installation.game.id, fragments: catalog };
+  return catalog;
 }
 
 /** Returns a plain manifest; failures carry code and, when relevant, fragmentStatus. */

@@ -59,7 +59,8 @@ it('Api_MissingTerrain_ReportsOnlyAffectedFragmentUnavailable', async () => {
   );
   const response = await fetch(`${url}/api/v1/game/fragments/UFO1A`);
   // Assert
-  expect(catalog.fragments[0].status).toBe('missing-assets');
+  expect(Array.isArray(catalog)).toBe(true);
+  expect(catalog[0].status).toBe('missing-assets');
   expect(response.status).toBe(422);
   expect((await response.json()).error.message).toContain('UFO1.PCK');
 });
@@ -122,7 +123,9 @@ it('Api_InvalidAndUnknownIds_PreservesJsonErrorsAndRouteBoundaries', async () =>
   // Arrange
   const { url } = await startFixture(createBinaryFixture().files);
   const requests = [
-    ['/game/fragments/ufo1a', 400, 'INVALID_FRAGMENT_ID'],
+    ['/game/fragments/ufo1a', 404, 'FRAGMENT_NOT_FOUND'],
+    ['/game/fragments/UFO-1', 404, 'FRAGMENT_NOT_FOUND'],
+    ['/game/fragments/UFO%20A', 400, 'INVALID_FRAGMENT_ID'],
     ['/assets/asset.bin', 400, 'INVALID_ASSET_ID'],
     ['/game/fragments/UNKNOWN', 404, 'FRAGMENT_NOT_FOUND'],
     ['/assets/not-registered', 404, 'ASSET_NOT_FOUND'],
@@ -162,6 +165,43 @@ it('Api_MalformedFragment_IsolatesFailureAndReturnsUnprocessableStatus', async (
     },
   });
   expect(available.status).toBe(200);
+});
+
+it('Api_StaticFrontend_KeepsStaticServingAndApiFallbackSeparate', async () => {
+  // Arrange
+  const { url, root } = await startFixture(createBinaryFixture().files);
+  await mkdir(path.join(root, 'dist/assets'), { recursive: true });
+  await writeFile(
+    path.join(root, 'dist/index.html'),
+    '<html>Built viewer</html>',
+  );
+  await writeFile(
+    path.join(root, 'dist/assets/app.js'),
+    'console.log("viewer");',
+  );
+  // Act
+  const page = await fetch(url);
+  const asset = await fetch(`${url}/assets/app.js`);
+  const unknownApi = await fetch(`${url}/api/v1/unknown`);
+  const unknownPage = await fetch(`${url}/missing.html`);
+  const unsupportedMethod = await fetch(`${url}/api/v1/game`, {
+    method: 'POST',
+  });
+  // Assert
+  expect(page.status).toBe(200);
+  expect(await page.text()).toBe('<html>Built viewer</html>');
+  expect(asset.status).toBe(200);
+  expect(await asset.text()).toBe('console.log("viewer");');
+  expect(unknownApi.status).toBe(404);
+  expect(await unknownApi.json()).toEqual({
+    error: { code: 'ENDPOINT_NOT_FOUND', message: 'Unknown API endpoint.' },
+  });
+  expect(unknownPage.status).toBe(404);
+  expect((await unknownPage.json()).error.code).toBe('NOT_FOUND');
+  expect(unsupportedMethod.status).toBe(404);
+  expect((await unsupportedMethod.json()).error.code).toBe(
+    'ENDPOINT_NOT_FOUND',
+  );
 });
 
 async function startFixture(files) {

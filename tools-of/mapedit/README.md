@@ -4,7 +4,7 @@ Desktop viewer for original UFO: Enemy Unknown / X-COM: UFO Defense map fragment
 
 ## Setup
 
-Requires Node.js 22.13+ (22.x), Node.js 24+, or a newer supported even-numbered release; pnpm 10; and your legally purchased UFO game data.
+Requires Node.js 22.19+ (22.x), 24.11+ (24.x), or 26.x; pnpm 10; and your legally purchased UFO game data.
 
 ```sh
 pnpm install

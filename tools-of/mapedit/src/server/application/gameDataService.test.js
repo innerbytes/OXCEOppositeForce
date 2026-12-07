@@ -33,8 +33,8 @@ it('GameDataService_InstalledFragment_ReturnsGameCatalogAndManifest', async () =
   const manifest = service.getFragment('UFO1A');
   // Assert
   expect(game).toMatchObject({ id: 'ufo', status: 'ready' });
-  expect(catalog.fragments).toBe(fragments);
-  expect(catalog.fragments).toHaveLength(1);
+  expect(catalog).toBe(fragments);
+  expect(catalog).toHaveLength(1);
   expect(manifest).toMatchObject({
     id: 'UFO1A',
     name: 'UFO1A',
@@ -60,7 +60,7 @@ it('GameDataService_UnavailableFragments_ReportsBusinessReasonsWithoutHttpStatus
   const installation = await discoverInstallation(configurationFile);
   service.initialize(installation, await buildCatalog(installation));
   // Act
-  const fragments = service.listFragments().fragments;
+  const fragments = service.listFragments();
   const failures = ['MAP3', 'UFO1A', 'UFO_110', 'UNKNOWN'].map((id) => {
     try {
       service.getFragment(id);
@@ -98,7 +98,7 @@ it('GameDataService_ConfigurationChange_KeepsStartupSnapshot', async () => {
     createBinaryFixture().files.get('MAPS/UFO1A.MAP'),
   );
   const game = service.getGame();
-  const fragments = service.listFragments().fragments;
+  const fragments = service.listFragments();
   // Assert
   expect(game.status).toBe('ready');
   expect(fragments.map((fragment) => fragment.id)).toEqual(['UFO1A']);

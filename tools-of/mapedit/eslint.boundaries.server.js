@@ -41,7 +41,16 @@ export const serverBoundaryPolicies = [
   {
     from: { file: { categories: 'server-application' } },
     disallow: {
-      to: { module: { source: ['express', 'express/**'] } },
+      to: {
+        module: {
+          source: [
+            'express',
+            'express/**',
+            'express-zod-api',
+            'express-zod-api/**',
+          ],
+        },
+      },
       dependency: { nodeKind: ['require', 'dynamic-import'] },
     },
     message:
@@ -76,8 +85,12 @@ export default [
               name: 'express',
               message: 'Application must remain independent of HTTP.',
             },
+            {
+              name: 'express-zod-api',
+              message: 'Application must remain independent of HTTP.',
+            },
           ],
-          patterns: ['express/**'],
+          patterns: ['express/**', 'express-zod-api/**'],
         },
       ],
     },
