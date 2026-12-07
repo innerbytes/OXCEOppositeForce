@@ -4,14 +4,15 @@
 
 - **These backend rules must be followed in every server change.** The server is separate from the frontend layers and communicates with the frontend over REST.
 - Keep business logic in Application. Web API handles request validation and HTTP input/output mapping; bootstrap performs initialization and wiring only.
-- Prefer plain exported service functions and ordinary dependency arguments. Use controller factories for wiring and JSDoc where useful at layer boundaries.
+- Prefer plain exported service functions and ordinary module imports. Controllers export routing objects directly. Use JSDoc where useful at layer boundaries.
 - Keep this simple: no formal interfaces, repository layer, decorators, or dependency-injection framework.
 - Isolate singleton state in tests with Vitest module resets and fresh dynamic imports; close HTTP servers before resetting modules and keep tests sharing a singleton sequential. Do not add production reset hooks or service factories for test isolation.
 
 ## Web API — `src/server/webapi/`
 
-- Contains declarative controller modules using express-zod-api. Each controller factory receives a service and returns routing definitions owning a root path; bootstrap composes and attaches them to Express.
-- Endpoints declare HTTP methods and compose input/output schemas from reusable types. Handlers receive validated input, call supplied services, and return plain data or promises without using Express request/response APIs.
+- Contains declarative controller modules using express-zod-api. Each controller default-exports a routing object owning a root path; bootstrap composes and attaches these objects to Express.
+- Endpoints declare HTTP methods and compose input/output schemas from reusable types. Handlers receive validated input, call imported application services, and return plain data or promises without using Express request/response APIs.
+- Endpoint definitions are created when their module is imported; services are called only when requests arrive, after bootstrap initializes them. Unit tests mock service module functions without adding production initialization or reset hooks.
 - Reusable schemas live in `webapi/schemas/`, one module per named schema, exported through wrapper objects with `create(z, ...)` methods. They receive Zod as an argument and depend only on other schema modules; endpoint-level composition stays in controllers.
 - Shared endpoint factories and result handlers own JSON and binary transmission. Internal file descriptors are validated separately from transmitted binary content.
 - Each endpoint maps its expected application failures to explicit HTTP errors with public codes and messages. Business-code checks and HTTP mapping stay inside the corresponding endpoint; unexpected failures are wrapped as HTTP 500 errors. Use the shared throwing helper to retain the original cause and keep HTTP 500 details private.
@@ -21,7 +22,7 @@
 
 ### Dependencies
 
-- Application: runtime calls to the supplied service, without importing its implementation.
+- Application: imports and calls to its service modules.
 - express-zod-api and Zod for declarative routing and schema validation.
 - Express and its request/response APIs in shared transport handling only.
 - No frontend layers, bootstrap, or direct access to application data sources.
@@ -41,7 +42,7 @@
 
 ### `app.js`
 
-- Initializes application services, supplies them to controllers, and mounts the API.
+- Initializes application services before serving requests and mounts the exported controller routing objects.
 - Keeps router composition and framework attachment in a private helper that performs wiring only.
 - Configures common middleware, centralized error handling, static serving, and fallback responses only.
 - Returns the configured Express application without starting an HTTP listener.

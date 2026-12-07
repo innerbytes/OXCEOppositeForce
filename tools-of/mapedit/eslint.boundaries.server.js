@@ -1,6 +1,6 @@
 export const serverLayerDependencies = {
   'server-application': ['server-data'],
-  'server-webapi': [],
+  'server-webapi': ['server-application'],
   'server-bootstrap': ['server-application', 'server-webapi', 'server-data'],
 };
 

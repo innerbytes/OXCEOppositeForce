@@ -59,7 +59,7 @@ const layers = [
     name: 'webapi',
     source: 'src/server/webapi/boundaryProbe.js',
     target: 'src/server/webapi/gameController.js',
-    allows: ['webapi'],
+    allows: ['webapi', 'server-application'],
   },
   {
     name: 'server-bootstrap',
@@ -107,6 +107,16 @@ const nestedCases = [
   {
     source: 'src/server/webapi/internal/deep/boundaryProbe.js',
     target: 'src/server/application/gameDataService.js',
+    allowed: true,
+  },
+  {
+    source: 'src/server/webapi/internal/deep/boundaryProbe.js',
+    target: 'src/server/app.js',
+    allowed: false,
+  },
+  {
+    source: 'src/server/webapi/internal/deep/boundaryProbe.js',
+    target: 'src/application/editor.js',
     allowed: false,
   },
   {

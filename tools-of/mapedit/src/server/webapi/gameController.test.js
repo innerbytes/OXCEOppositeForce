@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { createGameController } from './gameController.js';
+import gameController from './gameController.js';
+import * as gameDataService from '../application/gameDataService.js';
 import { startController } from '../../../tests/fixtures/server.js';
 
 const cleanups = [];
@@ -21,10 +22,9 @@ it('GameController_GetRoot_DelegatesAndReturnsServiceData', async () => {
     folder: 'UFO',
   };
   const service = { getGame: vi.fn().mockResolvedValue(data) };
-  const url = await startController(
-    '/game',
-    createGameController(service),
-    (cleanup) => cleanups.push(cleanup),
+  mockService(service);
+  const url = await startController('/game', gameController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(url);
@@ -44,10 +44,9 @@ it.each(['configuration-error', 'unsupported'])(
       status,
       message: 'Not ready.',
     };
-    const url = await startController(
-      '/game',
-      createGameController({ getGame: () => data }),
-      (cleanup) => cleanups.push(cleanup),
+    mockService({ getGame: () => data });
+    const url = await startController('/game', gameController, (cleanup) =>
+      cleanups.push(cleanup),
     );
     // Act
     const response = await fetch(`${url}?id=ignored`);
@@ -66,10 +65,9 @@ it.each([
   async (method, endpoint, data) => {
     // Arrange
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const url = await startController(
-      '/game',
-      createGameController({ [method]: () => data }),
-      (cleanup) => cleanups.push(cleanup),
+    mockService({ [method]: () => data });
+    const url = await startController('/game', gameController, (cleanup) =>
+      cleanups.push(cleanup),
     );
     // Act
     const response = await fetch(`${url}${endpoint}`);
@@ -98,10 +96,9 @@ it.each([
       code: 'PRIVATE_FAILURE',
     });
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const url = await startController(
-      '/game',
-      createGameController({ [method]: vi.fn().mockRejectedValue(error) }),
-      (cleanup) => cleanups.push(cleanup),
+    mockService({ [method]: vi.fn().mockRejectedValue(error) });
+    const url = await startController('/game', gameController, (cleanup) =>
+      cleanups.push(cleanup),
     );
     // Act
     const response = await fetch(`${url}${endpoint}`);
@@ -128,10 +125,9 @@ it('GameController_RejectedService_PropagatesErrorToMiddleware', async () => {
       });
     },
   };
-  const url = await startController(
-    '/game',
-    createGameController(service),
-    (cleanup) => cleanups.push(cleanup),
+  mockService(service);
+  const url = await startController('/game', gameController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(url);
@@ -169,10 +165,9 @@ it('GameController_GetCatalog_DelegatesAndReturnsServiceData', async () => {
     },
   ];
   const service = { listFragments: vi.fn().mockResolvedValue(data) };
-  const url = await startController(
-    '/game',
-    createGameController(service),
-    (cleanup) => cleanups.push(cleanup),
+  mockService(service);
+  const url = await startController('/game', gameController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(`${url}/catalog`);
@@ -191,10 +186,9 @@ it('GameController_RejectedCatalogService_PropagatesErrorToMiddleware', async ()
       });
     },
   };
-  const url = await startController(
-    '/game',
-    createGameController(service),
-    (cleanup) => cleanups.push(cleanup),
+  mockService(service);
+  const url = await startController('/game', gameController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(`${url}/catalog`);
@@ -226,10 +220,9 @@ it('GameController_Fragment_ValidId_PassesIdAndReturnsManifest', async () => {
     ],
   };
   const service = { getFragment: vi.fn().mockResolvedValue(manifest) };
-  const url = await startController(
-    '/game',
-    createGameController(service),
-    (cleanup) => cleanups.push(cleanup),
+  mockService(service);
+  const url = await startController('/game', gameController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(
@@ -246,10 +239,9 @@ it.each(['UFO.1', 'UFO%20A', 'UFO%2FA'])(
   async (id) => {
     // Arrange
     const service = { getFragment: vi.fn() };
-    const url = await startController(
-      '/game',
-      createGameController(service),
-      (cleanup) => cleanups.push(cleanup),
+    mockService(service);
+    const url = await startController('/game', gameController, (cleanup) =>
+      cleanups.push(cleanup),
     );
     // Act
     const response = await fetch(`${url}/fragments/${id}`);
@@ -277,10 +269,9 @@ it.each(['ufo1a', 'UFO-1'])(
         }),
       ),
     };
-    const url = await startController(
-      '/game',
-      createGameController(service),
-      (cleanup) => cleanups.push(cleanup),
+    mockService(service);
+    const url = await startController('/game', gameController, (cleanup) =>
+      cleanups.push(cleanup),
     );
     // Act
     const response = await fetch(`${url}/fragments/${id}`);
@@ -295,10 +286,9 @@ it.each(['ufo1a', 'UFO-1'])(
 
 it('GameController_EmptyCatalog_ReturnsAnArrayWithoutWrappers', async () => {
   // Arrange
-  const url = await startController(
-    '/game',
-    createGameController({ listFragments: () => [] }),
-    (cleanup) => cleanups.push(cleanup),
+  mockService({ listFragments: () => [] });
+  const url = await startController('/game', gameController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(`${url}/catalog`);
@@ -309,16 +299,15 @@ it('GameController_EmptyCatalog_ReturnsAnArrayWithoutWrappers', async () => {
 
 it('GameController_Fragment_UnavailableInstallation_MapsServiceFailureToHttp', async () => {
   // Arrange
-  const url = await startController(
-    '/game',
-    createGameController({
-      getFragment: () => {
-        throw Object.assign(new Error('Installation unavailable.'), {
-          code: 'INSTALLATION_UNAVAILABLE',
-        });
-      },
-    }),
-    (cleanup) => cleanups.push(cleanup),
+  mockService({
+    getFragment: () => {
+      throw Object.assign(new Error('Installation unavailable.'), {
+        code: 'INSTALLATION_UNAVAILABLE',
+      });
+    },
+  });
+  const url = await startController('/game', gameController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(`${url}/fragments/UFO1A`);
@@ -348,10 +337,9 @@ it.each([
         });
       },
     };
-    const url = await startController(
-      '/game',
-      createGameController(service),
-      (cleanup) => cleanups.push(cleanup),
+    mockService(service);
+    const url = await startController('/game', gameController, (cleanup) =>
+      cleanups.push(cleanup),
     );
     // Act
     const response = await fetch(`${url}/fragments/UFO1A`);
@@ -362,3 +350,9 @@ it.each([
     });
   },
 );
+
+function mockService(stubs) {
+  for (const [method, implementation] of Object.entries(stubs)) {
+    vi.spyOn(gameDataService, method).mockImplementation(implementation);
+  }
+}

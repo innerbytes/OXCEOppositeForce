@@ -3,7 +3,8 @@ import express from 'express';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createAssetsController } from './assetsController.js';
+import assetsController from './assetsController.js';
+import * as assetsService from '../application/assetsService.js';
 import { startController } from '../../../tests/fixtures/server.js';
 
 const cleanups = [];
@@ -23,10 +24,9 @@ it('AssetsController_RegisteredAsset_StreamsOriginalBytesAndHeaders', async () =
   const bytes = new Uint8Array([0, 255, 17]);
   await writeFile(filename, bytes);
   const service = { getAsset: vi.fn().mockResolvedValue({ filename }) };
-  const url = await startController(
-    '/assets',
-    createAssetsController(service),
-    (cleanup) => cleanups.push(cleanup),
+  mockService(service);
+  const url = await startController('/assets', assetsController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(`${url}/aZ09_-`);
@@ -45,10 +45,9 @@ it.each(['asset.bin', 'a%20b', 'a%2Fb', 'a%3Db'])(
   async (id) => {
     // Arrange
     const service = { getAsset: vi.fn() };
-    const url = await startController(
-      '/assets',
-      createAssetsController(service),
-      (cleanup) => cleanups.push(cleanup),
+    mockService(service);
+    const url = await startController('/assets', assetsController, (cleanup) =>
+      cleanups.push(cleanup),
     );
 
     // Act
@@ -69,10 +68,9 @@ it('AssetsController_RejectedService_MapsForbiddenResponse', async () => {
       });
     },
   };
-  const url = await startController(
-    '/assets',
-    createAssetsController(service),
-    (cleanup) => cleanups.push(cleanup),
+  mockService(service);
+  const url = await startController('/assets', assetsController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(`${url}/registered`);
@@ -96,10 +94,9 @@ it.each([
         throw Object.assign(new Error('Cannot obtain asset.'), { code });
       },
     };
-    const url = await startController(
-      '/assets',
-      createAssetsController(service),
-      (cleanup) => cleanups.push(cleanup),
+    mockService(service);
+    const url = await startController('/assets', assetsController, (cleanup) =>
+      cleanups.push(cleanup),
     );
     // Act
     const response = await fetch(`${url}/registered`);
@@ -121,10 +118,9 @@ it('AssetsController_UnrelatedBusinessFailure_DoesNotApplyAnotherEndpointsMappin
       });
     },
   };
-  const url = await startController(
-    '/assets',
-    createAssetsController(service),
-    (cleanup) => cleanups.push(cleanup),
+  mockService(service);
+  const url = await startController('/assets', assetsController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(`${url}/registered`);
@@ -146,10 +142,9 @@ it('AssetsController_FileTransmissionFailure_ForwardsErrorAsJson', async () => {
   const service = {
     getAsset: async () => ({ filename: path.join(directory, 'missing.bin') }),
   };
-  const url = await startController(
-    '/assets',
-    createAssetsController(service),
-    (cleanup) => cleanups.push(cleanup),
+  mockService(service);
+  const url = await startController('/assets', assetsController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(`${url}/registered`);
@@ -162,10 +157,9 @@ it('AssetsController_FileTransmissionFailure_ForwardsErrorAsJson', async () => {
 it('AssetsController_SynchronousTransmissionFailure_UsesSharedJsonErrorHandling', async () => {
   // Arrange
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-  const url = await startController(
-    '/assets',
-    createAssetsController({ getAsset: () => ({ filename: 'relative.bin' }) }),
-    (cleanup) => cleanups.push(cleanup),
+  mockService({ getAsset: () => ({ filename: 'relative.bin' }) });
+  const url = await startController('/assets', assetsController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(`${url}/registered`);
@@ -247,12 +241,11 @@ it('AssetsController_InvalidFileDescriptor_DoesNotTransmitOrExposeInternalData',
   // Arrange
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const send = vi.spyOn(express.response, 'sendFile');
-  const url = await startController(
-    '/assets',
-    createAssetsController({
-      getAsset: () => ({ filename: 42, secret: 'private' }),
-    }),
-    (cleanup) => cleanups.push(cleanup),
+  mockService({
+    getAsset: () => ({ filename: 42, secret: 'private' }),
+  });
+  const url = await startController('/assets', assetsController, (cleanup) =>
+    cleanups.push(cleanup),
   );
   // Act
   const response = await fetch(`${url}/registered`);
@@ -284,11 +277,12 @@ it('AssetsController_ErrorAfterHeaders_ForwardsOriginalErrorWithoutAppendingJson
     expect(failure).toBe(error);
     response.end();
   });
+  mockService({
+    getAsset: () => ({ filename: '/unused/asset.bin' }),
+  });
   const url = await startController(
     '/assets',
-    createAssetsController({
-      getAsset: () => ({ filename: '/unused/asset.bin' }),
-    }),
+    assetsController,
     (cleanup) => cleanups.push(cleanup),
     terminalError,
   );
@@ -306,11 +300,16 @@ async function startAsset(bytes) {
   const filename = path.join(directory, 'asset.bin');
   await writeFile(filename, bytes);
   const service = { getAsset: vi.fn().mockResolvedValue({ filename }) };
-  const url = await startController(
-    '/assets',
-    createAssetsController(service),
-    (cleanup) => cleanups.push(cleanup),
+  mockService(service);
+  const url = await startController('/assets', assetsController, (cleanup) =>
+    cleanups.push(cleanup),
   );
 
   return { url, service };
+}
+
+function mockService(stubs) {
+  for (const [method, implementation] of Object.entries(stubs)) {
+    vi.spyOn(assetsService, method).mockImplementation(implementation);
+  }
 }
