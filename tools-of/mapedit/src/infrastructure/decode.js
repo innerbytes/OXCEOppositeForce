@@ -1,3 +1,22 @@
+const grayscale = [
+  [140, 152, 148],
+  [132, 136, 140],
+  [116, 124, 132],
+  [108, 116, 124],
+  [92, 104, 108],
+  [84, 92, 100],
+  [76, 80, 92],
+  [56, 68, 84],
+  [48, 56, 68],
+  [40, 48, 56],
+  [32, 36, 48],
+  [24, 28, 32],
+  [16, 20, 24],
+  [8, 12, 16],
+  [3, 4, 8],
+  [3, 3, 6],
+];
+
 /** Decodes an original MAP into ground-first cells; each cell has four terrain IDs. */
 export function decodeMap(buffer) {
   const bytes = asBytes(buffer);
@@ -110,22 +129,3 @@ export function decodeUfoPalette(buffer) {
 function asBytes(buffer) {
   return buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
 }
-
-const grayscale = [
-  [140, 152, 148],
-  [132, 136, 140],
-  [116, 124, 132],
-  [108, 116, 124],
-  [92, 104, 108],
-  [84, 92, 100],
-  [76, 80, 92],
-  [56, 68, 84],
-  [48, 56, 68],
-  [40, 48, 56],
-  [32, 36, 48],
-  [24, 28, 32],
-  [16, 20, 24],
-  [8, 12, 16],
-  [3, 4, 8],
-  [3, 3, 6],
-];

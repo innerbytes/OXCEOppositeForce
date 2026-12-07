@@ -8,12 +8,12 @@ import { createEditor } from '../../src/application/editor.js';
 import { createBinaryFixture } from '../fixtures/ufo.js';
 
 let createServerApp;
+const cleanups = [];
 beforeEach(async () => {
   vi.resetModules();
   ({ createServerApp } = await import('../../src/server/app.js'));
 });
 
-const cleanups = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
@@ -29,7 +29,7 @@ it('Api_SyntheticInstallation_LoadsDomainThroughRealHttpAndListsUnmappedFiles', 
   // Act
   const catalog = await editor.listFragments();
   const loaded = await editor.loadFragment('UFO1A');
-  const unavailable = await fetch(`${url}/api/v1/fragments/MAP3`);
+  const unavailable = await fetch(`${url}/api/v1/game/fragments/MAP3`);
   // Assert
   expect(catalog.fragments).toHaveLength(2);
   expect(
@@ -52,10 +52,10 @@ it('Api_MissingTerrain_ReportsOnlyAffectedFragmentUnavailable', async () => {
   fixture.files.delete('TERRAIN/UFO1.PCK');
   const { url } = await startFixture(fixture.files);
   // Act
-  const catalog = await fetch(`${url}/api/v1/catalog`).then((response) =>
+  const catalog = await fetch(`${url}/api/v1/game/catalog`).then((response) =>
     response.json(),
   );
-  const response = await fetch(`${url}/api/v1/fragments/UFO1A`);
+  const response = await fetch(`${url}/api/v1/game/fragments/UFO1A`);
   // Assert
   expect(catalog.fragments[0].status).toBe('missing-assets');
   expect(response.status).toBe(422);
@@ -65,7 +65,7 @@ it('Api_MissingTerrain_ReportsOnlyAffectedFragmentUnavailable', async () => {
 it('Api_AssetRegistry_RejectsUnknownResourcesAndSymlinkEscape', async () => {
   // Arrange
   const { url, root } = await startFixture(createBinaryFixture().files);
-  const manifest = await fetch(`${url}/api/v1/fragments/UFO1A`).then(
+  const manifest = await fetch(`${url}/api/v1/game/fragments/UFO1A`).then(
     (response) => response.json(),
   );
   const secret = path.join(root, 'outside.txt');
@@ -93,7 +93,7 @@ it('Api_UnsupportedPalette_ReportsUnsupportedInstallation', async () => {
   const game = await fetch(`${url}/api/v1/game`).then((response) =>
     response.json(),
   );
-  const catalog = await fetch(`${url}/api/v1/catalog`);
+  const catalog = await fetch(`${url}/api/v1/game/catalog`);
   // Assert
   expect(game.status).toBe('unsupported');
   expect(catalog.status).toBe(503);
@@ -120,10 +120,12 @@ it('Api_InvalidAndUnknownIds_PreservesJsonErrorsAndRouteBoundaries', async () =>
   // Arrange
   const { url } = await startFixture(createBinaryFixture().files);
   const requests = [
-    ['/fragments/ufo1a', 400, 'INVALID_FRAGMENT_ID'],
+    ['/game/fragments/ufo1a', 400, 'INVALID_FRAGMENT_ID'],
     ['/assets/asset.bin', 400, 'INVALID_ASSET_ID'],
-    ['/fragments/UNKNOWN', 404, 'FRAGMENT_NOT_FOUND'],
+    ['/game/fragments/UNKNOWN', 404, 'FRAGMENT_NOT_FOUND'],
     ['/assets/not-registered', 404, 'ASSET_NOT_FOUND'],
+    ['/catalog', 404, 'ENDPOINT_NOT_FOUND'],
+    ['/fragments/UFO1A', 404, 'ENDPOINT_NOT_FOUND'],
     ['/unknown', 404, 'ENDPOINT_NOT_FOUND'],
   ];
   // Act
@@ -146,8 +148,8 @@ it('Api_MalformedFragment_IsolatesFailureAndReturnsUnprocessableStatus', async (
   fixture.files.set('MAPS/UFO_110.MAP', new Uint8Array([0, 0, 0]));
   const { url } = await startFixture(fixture.files);
   // Act
-  const malformed = await fetch(`${url}/api/v1/fragments/UFO_110`);
-  const available = await fetch(`${url}/api/v1/fragments/UFO1A`);
+  const malformed = await fetch(`${url}/api/v1/game/fragments/UFO_110`);
+  const available = await fetch(`${url}/api/v1/game/fragments/UFO1A`);
   // Assert
   expect(malformed.status).toBe(422);
   expect(await malformed.json()).toEqual({

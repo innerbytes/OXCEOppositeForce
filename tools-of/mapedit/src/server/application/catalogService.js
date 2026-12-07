@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export async function buildCatalog(installation) {
+  if (installation.game.status !== 'ready') return [];
+
   const definitions = JSON.parse(
     await readFile(
       fileURLToPath(new URL('../data/ufo-catalog.json', import.meta.url)),

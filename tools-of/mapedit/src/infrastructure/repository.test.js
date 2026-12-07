@@ -33,8 +33,35 @@ it('Repository_RepeatedFragmentLoads_DecodesDataAndReusesTerrainAssets', async (
   expect(first.terrainSets[1].sprites).toHaveLength(3);
   expect(second.terrainSets[1]).toBe(first.terrainSets[1]);
   expect(
+    request.mock.calls
+      .map(([url]) => url)
+      .filter((url) => !url.includes('/assets/')),
+  ).toEqual(['/api/v1/game/fragments/UFO1A', '/api/v1/game/fragments/UFO1A']);
+  expect(request).toHaveBeenCalledWith('/api/v1/assets/MAPS%2FUFO1A.MAP');
+  expect(
     request.mock.calls.filter(([url]) => url.includes('UFO1.PCK')),
   ).toHaveLength(1);
+});
+
+it('Repository_Catalog_UsesGameRoutesUnderConfiguredBaseUrl', async () => {
+  // Arrange
+  const game = { id: 'ufo', status: 'ready' };
+  const fragments = [{ id: 'UFO1A', status: 'available' }];
+  const responses = new Map([
+    ['/viewer/api/v1/game', game],
+    ['/viewer/api/v1/game/catalog', { game: 'ufo', fragments }],
+  ]);
+  const request = vi.fn(async (url) => Response.json(responses.get(url)));
+  const repository = createHttpRepository({
+    baseUrl: '/viewer/api/v1',
+    fetch: request,
+  });
+  // Act
+  const catalog = await repository.listFragments();
+  // Assert
+  expect(catalog).toEqual({ game, fragments });
+  expect(request).toHaveBeenNthCalledWith(1, '/viewer/api/v1/game');
+  expect(request).toHaveBeenNthCalledWith(2, '/viewer/api/v1/game/catalog');
 });
 
 it('Repository_ApiFailure_PropagatesActionableMessage', async () => {

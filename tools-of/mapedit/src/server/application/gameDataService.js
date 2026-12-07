@@ -1,14 +1,9 @@
-import { realpath } from 'node:fs/promises';
-import { discoverInstallation } from './installationService.js';
-import { buildCatalog } from './catalogService.js';
-import { isInside } from './pathsService.js';
+let installation;
+let catalog;
 
-/** Loads the process's installation snapshot during bootstrap, before serving requests. */
-export async function initialize({ configurationFile }) {
-  const discovered = await discoverInstallation(configurationFile);
-  const fragments =
-    discovered.game.status === 'ready' ? await buildCatalog(discovered) : [];
-  installation = discovered;
+/** Uses the installation and catalog snapshots prepared by bootstrap. */
+export function initialize(snapshot, fragments) {
+  installation = snapshot;
   catalog = fragments;
 }
 
@@ -49,20 +44,6 @@ export function getFragment(id) {
   };
 }
 
-/** Resolves a registered asset to { filename }; HTTP transmission belongs to Web API. */
-export async function getAsset(id) {
-  requireInstallation();
-  const asset = installation.assets.get(id);
-  if (!asset) throw createError('ASSET_NOT_FOUND', 'Unknown game asset.');
-  const filename = await realpath(asset.filename);
-  if (!isInside(installation.root, filename))
-    throw createError(
-      'ASSET_FORBIDDEN',
-      'The asset is outside the configured game directory.',
-    );
-  return { filename };
-}
-
 function requireInstallation() {
   if (installation.game.status !== 'ready')
     throw createError('INSTALLATION_UNAVAILABLE', installation.game.message);
@@ -71,6 +52,3 @@ function requireInstallation() {
 function createError(code, message, details = {}) {
   return Object.assign(new Error(message), { code, ...details });
 }
-
-let installation;
-let catalog;

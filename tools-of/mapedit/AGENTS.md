@@ -11,10 +11,13 @@ Avoid exporting of any entities that are not used in the production code. Using 
 
 Put the public API of a module at the top, followed by internal helper functions and constants.
 
+Put any state (like const, var, let declarations) at the top of the module, before defining functions.
+
 ## Architecture
 
 - It's very important to follow the architecture and dependency rules strictly. Always follow the architecture and dependency rules in `architecture.md`
 - If the task you are working on requires any changes in architecture, stop and ask, instead of making hacky code just to fit the current architecture.
+- You are not allowed to put any feature-specific data into architecture.md files. Those files should stay feature-agnostic and only describe the overall architecture and dependency rules. Neutral, feature-agnostic examples are allowed.
 
 ## Visuals
 

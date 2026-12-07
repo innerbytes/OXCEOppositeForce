@@ -1,3 +1,14 @@
+const errorStatuses = {
+  INVALID_FRAGMENT_ID: 400,
+  INVALID_ASSET_ID: 400,
+  INSTALLATION_UNAVAILABLE: 503,
+  FRAGMENT_NOT_FOUND: 404,
+  ASSET_NOT_FOUND: 404,
+  ASSET_FORBIDDEN: 403,
+  ENDPOINT_NOT_FOUND: 404,
+  ENOENT: 404,
+};
+
 export function handleUnknownApi(_request, _response, next) {
   next(
     Object.assign(new Error('Unknown API endpoint.'), {
@@ -39,14 +50,3 @@ export function handleApiError(error, _request, response, next) {
     },
   });
 }
-
-const errorStatuses = {
-  INVALID_FRAGMENT_ID: 400,
-  INVALID_ASSET_ID: 400,
-  INSTALLATION_UNAVAILABLE: 503,
-  FRAGMENT_NOT_FOUND: 404,
-  ASSET_NOT_FOUND: 404,
-  ASSET_FORBIDDEN: 403,
-  ENDPOINT_NOT_FOUND: 404,
-  ENOENT: 404,
-};

@@ -1,44 +1,48 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { discoverInstallation } from './installationService.js';
+import { buildCatalog } from './catalogService.js';
 import { createInstallation } from '../../../tests/fixtures/server.js';
 import { createBinaryFixture } from '../../../tests/fixtures/ufo.js';
 
 let service;
+const cleanups = [];
+const cleanup = (callback) => cleanups.push(callback);
+
 beforeEach(async () => {
   vi.resetModules();
   service = await import('./gameDataService.js');
 });
 
-const cleanups = [];
-const cleanup = (callback) => cleanups.push(callback);
 afterEach(async () => {
   for (const callback of cleanups.splice(0).reverse()) await callback();
 });
 
-it('GameDataService_InstalledFragment_ReturnsManifestAndRegisteredAsset', async () => {
+it('GameDataService_InstalledFragment_ReturnsGameCatalogAndManifest', async () => {
   // Arrange
-  const fixture = createBinaryFixture();
-  const installation = await createInstallation(cleanup, fixture.files);
-  await service.initialize(installation);
+  const { configurationFile } = await createInstallation(cleanup);
+  const installation = await discoverInstallation(configurationFile);
+  const fragments = await buildCatalog(installation);
+  service.initialize(installation, fragments);
   // Act
   const game = service.getGame();
   const catalog = service.listFragments();
   const manifest = service.getFragment('UFO1A');
-  const asset = await service.getAsset(manifest.map);
   // Assert
   expect(game).toMatchObject({ id: 'ufo', status: 'ready' });
+  expect(catalog.fragments).toBe(fragments);
   expect(catalog.fragments).toHaveLength(1);
+  expect(manifest).toMatchObject({
+    id: 'UFO1A',
+    name: 'UFO1A',
+    map: Buffer.from('MAPS/UFO1A.MAP').toString('base64url'),
+    palette: Buffer.from('GEODATA/PALETTES.DAT').toString('base64url'),
+  });
   expect(manifest.terrainSets.map((set) => set.name)).toEqual([
     'BLANKS',
     'UFO1',
   ]);
-  expect(asset.filename).toBe(
-    await realpath(path.join(installation.gameDirectory, 'MAPS/UFO1A.MAP')),
-  );
-  expect(await readFile(asset.filename)).toEqual(
-    Buffer.from(fixture.files.get('MAPS/UFO1A.MAP')),
-  );
 });
 
 it('GameDataService_UnavailableFragments_ReportsBusinessReasonsWithoutHttpStatuses', async () => {
@@ -47,7 +51,12 @@ it('GameDataService_UnavailableFragments_ReportsBusinessReasonsWithoutHttpStatus
   fixture.files.set('MAPS/MAP3.MAP', fixture.files.get('MAPS/UFO1A.MAP'));
   fixture.files.set('MAPS/UFO_110.MAP', new Uint8Array([0, 0, 0]));
   fixture.files.delete('TERRAIN/UFO1.PCK');
-  await service.initialize(await createInstallation(cleanup, fixture.files));
+  const { configurationFile } = await createInstallation(
+    cleanup,
+    fixture.files,
+  );
+  const installation = await discoverInstallation(configurationFile);
+  service.initialize(installation, await buildCatalog(installation));
   // Act
   const fragments = service.listFragments().fragments;
   const failures = ['MAP3', 'UFO1A', 'UFO_110', 'UNKNOWN'].map((id) => {
@@ -74,34 +83,31 @@ it('GameDataService_UnavailableFragments_ReportsBusinessReasonsWithoutHttpStatus
 
 it('GameDataService_ConfigurationChange_KeepsStartupSnapshot', async () => {
   // Arrange
-  const installation = await createInstallation(cleanup);
-  await service.initialize(installation);
+  const configured = await createInstallation(cleanup);
+  const installation = await discoverInstallation(configured.configurationFile);
+  service.initialize(installation, await buildCatalog(installation));
   const manifest = service.getFragment('UFO1A');
   // Act
-  await writeFile(installation.configurationFile, 'XCOM: missing-directory\n');
+  await writeFile(configured.configurationFile, 'XCOM: missing-directory\n');
   await writeFile(
-    path.join(installation.gameDirectory, 'MAPS/MAP3.MAP'),
+    path.join(configured.gameDirectory, 'MAPS/MAP3.MAP'),
     createBinaryFixture().files.get('MAPS/UFO1A.MAP'),
   );
   const game = service.getGame();
   const fragments = service.listFragments().fragments;
-  const asset = await service.getAsset(manifest.map);
   // Assert
   expect(game.status).toBe('ready');
   expect(fragments.map((fragment) => fragment.id)).toEqual(['UFO1A']);
-  expect(asset.filename).toBe(
-    await realpath(path.join(installation.gameDirectory, 'MAPS/UFO1A.MAP')),
-  );
+  expect(service.getFragment('UFO1A')).toEqual(manifest);
 });
 
 it('GameDataService_MissingConfiguration_ReportsStatusAndRejectsDataOperations', async () => {
   // Arrange
-  const installation = await createInstallation(cleanup);
-  await rm(installation.configurationFile);
-  await service.initialize(installation);
+  const { configurationFile } = await createInstallation(cleanup);
+  await rm(configurationFile);
+  service.initialize(await discoverInstallation(configurationFile), []);
   // Act
   const game = service.getGame();
-  const asset = service.getAsset('unknown');
   // Assert
   expect(game.status).toBe('configuration-error');
   expect(() => service.listFragments()).toThrow(
@@ -110,25 +116,4 @@ it('GameDataService_MissingConfiguration_ReportsStatusAndRejectsDataOperations',
   expect(() => service.getFragment('UFO1A')).toThrow(
     expect.objectContaining({ code: 'INSTALLATION_UNAVAILABLE' }),
   );
-  await expect(asset).rejects.toMatchObject({
-    code: 'INSTALLATION_UNAVAILABLE',
-  });
-});
-
-it('GameDataService_AssetChangedToOutsideSymlink_RejectsAccess', async () => {
-  // Arrange
-  const installation = await createInstallation(cleanup);
-  await service.initialize(installation);
-  const id = service.getFragment('UFO1A').map;
-  const filename = path.join(installation.gameDirectory, 'MAPS/UFO1A.MAP');
-  const outside = path.join(installation.root, 'outside.MAP');
-  await writeFile(outside, 'secret');
-  await rm(filename);
-  await symlink(outside, filename);
-  // Act
-  const unknown = service.getAsset('not-registered');
-  const escaped = service.getAsset(id);
-  // Assert
-  await expect(unknown).rejects.toMatchObject({ code: 'ASSET_NOT_FOUND' });
-  await expect(escaped).rejects.toMatchObject({ code: 'ASSET_FORBIDDEN' });
 });

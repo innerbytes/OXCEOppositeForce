@@ -27,11 +27,11 @@ export function createHttpRepository({
     async listFragments() {
       const game = await json('/game');
       if (game.status !== 'ready') throw new Error(game.message);
-      const catalog = await json('/catalog');
+      const catalog = await json('/game/catalog');
       return { game, fragments: catalog.fragments };
     },
     async loadFragment(id) {
-      const manifest = await json(`/fragments/${encodeURIComponent(id)}`);
+      const manifest = await json(`/game/fragments/${encodeURIComponent(id)}`);
       const [map, terrainSets, palette] = await Promise.all([
         bytes(manifest.map).then(decodeMap),
         Promise.all(manifest.terrainSets.map(terrain)),

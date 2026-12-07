@@ -1,6 +1,9 @@
 import express from 'express';
 import path from 'node:path';
 import * as gameDataService from './application/gameDataService.js';
+import * as assetsService from './application/assetsService.js';
+import { discoverInstallation } from './application/installationService.js';
+import { buildCatalog } from './application/catalogService.js';
 import { createApiRouter } from './webapi/router.js';
 import {
   handleApiError,
@@ -13,10 +16,15 @@ export async function createServerApp({
   configurationFile = path.resolve('paths.yml'),
   distDirectory = path.resolve('dist'),
 } = {}) {
-  await gameDataService.initialize({ configurationFile });
+  const installation = await discoverInstallation(configurationFile);
+  const catalog = await buildCatalog(installation);
+
+  gameDataService.initialize(installation, catalog);
+  assetsService.initialize(installation);
+
   const app = express();
   app.disable('x-powered-by');
-  app.use('/api/v1', createApiRouter(gameDataService));
+  app.use('/api/v1', createApiRouter({ gameDataService, assetsService }));
   app.use('/api', handleUnknownApi);
   app.use(express.static(distDirectory, { dotfiles: 'deny' }));
   app.use(handlePageNotFound);

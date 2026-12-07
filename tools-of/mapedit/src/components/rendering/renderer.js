@@ -2,6 +2,9 @@ import { pickTile, projectTile } from './projection.js';
 import { getVisibleMapBounds } from './bounds.js';
 import { drawTileSelector } from './selector.js';
 
+const zoomLevels = [0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
+const fitPadding = 8;
+
 /** Owns graphics resources and input listeners. Scene data is read-only. */
 export function createMapRenderer(canvas, actions) {
   const context = canvas.getContext('2d');
@@ -378,6 +381,3 @@ export function createMapRenderer(canvas, actions) {
     canvas.style.cursor = 'crosshair';
   }
 }
-
-const zoomLevels = [0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
-const fitPadding = 8;

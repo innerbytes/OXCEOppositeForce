@@ -10,28 +10,26 @@
 
 ## Web API — `src/server/webapi/`
 
-- Contains thin controller modules using Express Router. The API router mounts each controller prefix beneath `/api/v1`; controllers declare HTTP methods and relative paths for named handlers.
+- Contains thin controller modules using Express Router. The API router mounts controller prefixes; controllers declare HTTP methods and relative paths for named handlers.
 - Controllers validate request syntax, call supplied application services, and map results into HTTP responses.
 - Shared middleware maps application error codes to HTTP statuses and JSON errors, forwarding errors when headers have already been sent.
-- Keeps business decisions, filesystem access, and catalog processing in Application.
+- Keeps business decisions and data access in Application.
 
 ### Dependencies
 
 - Application: runtime calls to the supplied service, without importing its implementation.
 - Express and its request/response APIs.
-- No frontend layers, bootstrap, or direct access to game files or catalog data.
+- No frontend layers, bootstrap, or direct access to application data sources.
 
 ## Application — `src/server/application/`
 
-- Contains services and focused installation, catalog, and path service modules.
-- Owns configuration, filesystem access, installation support, catalog rules, manifests, and asset access checks, including directory-boundary protection.
-- Uses the catalog metadata in `src/server/data/`.
+- Contains service modules that own business workflows, business validation, and data access.
 - Services return ordinary data or promises and throw errors carrying stable codes and relevant plain details. They never accept HTTP request/response objects or choose HTTP statuses.
-- `gameDataService` is a singleton module, explicitly initialized by bootstrap before serving requests. Discover installation and build the catalog once at process startup; configuration changes require restarting the server.
+- Services are plain modules; singleton state is explicitly initialized by bootstrap before serving requests.
 
 ### Dependencies
 
-- Its own application modules, Node APIs, YAML, and server data.
+- Its own application modules, Node APIs, supporting libraries, and server data.
 - No frontend layers, Web API, Express, or bootstrap.
 
 ## Bootstrap — `src/server/*.js`
