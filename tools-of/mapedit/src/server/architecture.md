@@ -10,7 +10,7 @@
 
 ## Web API — `src/server/webapi/`
 
-- Contains declarative controller modules using express-zod-api. Each controller factory receives a service and returns routing definitions owning a root path; the shared API router composes and attaches them to Express.
+- Contains declarative controller modules using express-zod-api. Each controller factory receives a service and returns routing definitions owning a root path; bootstrap composes and attaches them to Express.
 - Endpoints declare HTTP methods and compose input/output schemas from reusable types. Handlers receive validated input, call supplied services, and return plain data or promises without using Express request/response APIs.
 - Reusable schemas live in `webapi/schemas/`, one module per named schema, exported through wrapper objects with `create(z, ...)` methods. They receive Zod as an argument and depend only on other schema modules; endpoint-level composition stays in controllers.
 - Shared endpoint factories and result handlers own JSON and binary transmission. Internal file descriptors are validated separately from transmitted binary content.
@@ -42,6 +42,7 @@
 ### `app.js`
 
 - Initializes application services, supplies them to controllers, and mounts the API.
+- Keeps router composition and framework attachment in a private helper that performs wiring only.
 - Configures common middleware, centralized error handling, static serving, and fallback responses only.
 - Returns the configured Express application without starting an HTTP listener.
 

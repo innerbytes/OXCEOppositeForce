@@ -58,7 +58,7 @@ const layers = [
   {
     name: 'webapi',
     source: 'src/server/webapi/boundaryProbe.js',
-    target: 'src/server/webapi/router.js',
+    target: 'src/server/webapi/gameController.js',
     allows: ['webapi'],
   },
   {

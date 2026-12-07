@@ -1,15 +1,32 @@
 import express from 'express';
+import { attachRouting, createConfig } from 'express-zod-api';
 import { once } from 'node:events';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { handleApiError } from '../../src/server/webapi/middleware.js';
-import { createControllerRouter } from '../../src/server/webapi/controllerRouter.js';
+import { jsonResultHandler } from '../../src/server/webapi/endpointFactories.js';
 import { createBinaryFixture } from './ufo.js';
 
 export async function startController(prefix, routing, cleanup, onError) {
   const app = express();
-  app.use(createControllerRouter(routing));
+  app.use((_request, response, next) => {
+    response.locals.forwardApiError = next;
+    next();
+  });
+  attachRouting(
+    createConfig({
+      app,
+      cors: false,
+      inputSources: { get: ['params'] },
+      errorHandler: jsonResultHandler,
+      hintAllowedMethods: false,
+      accessLogger: null,
+      startupLogo: false,
+      logger: { level: 'warn' },
+    }),
+    routing,
+  );
   app.use(handleApiError);
   if (onError) {
     app.use(onError);
