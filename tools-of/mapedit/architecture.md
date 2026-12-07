@@ -100,6 +100,7 @@ flowchart LR
 
 - Contains the backend API and storage access under its own architecture, outside these frontend rules.
 - Communicates with the frontend over REST and starts through its own entry point.
+- Follow the backend layers and rules in `src/server/architecture.md`.
 
 ### Dependencies
 

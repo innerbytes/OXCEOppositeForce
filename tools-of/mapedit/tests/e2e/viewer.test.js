@@ -88,17 +88,23 @@ it('Viewer_BuiltApplication_LoadsRealApiRendersAndSupportsKeyboard', async () =>
   await page.close();
 });
 
-it('Viewer_UnmappedFile_ExplainsMissingMappingWithoutCrashing', async () => {
+it('Viewer_UnmappedFile_RemainsHiddenFromCatalogAndSearch', async () => {
   // Arrange
   const page = await browser.newPage();
   await page.goto(url);
   // Act
   await page.getByRole('searchbox', { name: 'Search fragments' }).fill('MAP3');
-  await page.getByRole('treeitem', { name: 'MAP3', exact: true }).click();
-  const alert = page.getByRole('alert');
-  await alert.waitFor();
+  await page.getByText('No fragments match “MAP3”.').waitFor();
   // Assert
-  expect(await alert.textContent()).toContain('terrain-set mapping');
+  expect(
+    await page.getByRole('treeitem', { name: 'MAP3', exact: true }).count(),
+  ).toBe(0);
+  expect(
+    await page
+      .getByRole('treeitem', { name: 'Other files', exact: true })
+      .count(),
+  ).toBe(0);
+  expect(await page.getByRole('alert').count()).toBe(0);
   expect(await page.locator('canvas').count()).toBe(0);
   await page.close();
 });

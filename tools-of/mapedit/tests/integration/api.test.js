@@ -1,12 +1,17 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mkdtemp, mkdir, writeFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { once } from 'node:events';
-import { createServerApp } from '../../src/server/app.js';
 import { createHttpRepository } from '../../src/infrastructure/repository.js';
 import { createEditor } from '../../src/application/editor.js';
 import { createBinaryFixture } from '../fixtures/ufo.js';
+
+let createServerApp;
+beforeEach(async () => {
+  vi.resetModules();
+  ({ createServerApp } = await import('../../src/server/app.js'));
+});
 
 const cleanups = [];
 afterEach(async () => {
@@ -109,6 +114,49 @@ it('Api_MissingConfiguration_ProvidesSetupInstructions', async () => {
   // Assert
   expect(game.status).toBe('configuration-error');
   expect(game.message).toContain('paths.example.yml');
+});
+
+it('Api_InvalidAndUnknownIds_PreservesJsonErrorsAndRouteBoundaries', async () => {
+  // Arrange
+  const { url } = await startFixture(createBinaryFixture().files);
+  const requests = [
+    ['/fragments/ufo1a', 400, 'INVALID_FRAGMENT_ID'],
+    ['/assets/asset.bin', 400, 'INVALID_ASSET_ID'],
+    ['/fragments/UNKNOWN', 404, 'FRAGMENT_NOT_FOUND'],
+    ['/assets/not-registered', 404, 'ASSET_NOT_FOUND'],
+    ['/unknown', 404, 'ENDPOINT_NOT_FOUND'],
+  ];
+  // Act
+  const results = await Promise.all(
+    requests.map(async ([endpoint]) => {
+      const response = await fetch(`${url}/api/v1${endpoint}`);
+      return { status: response.status, body: await response.json() };
+    }),
+  );
+  // Assert
+  for (const [index, [, status, code]] of requests.entries()) {
+    expect(results[index]).toMatchObject({ status, body: { error: { code } } });
+    expect(results[index].body.error.message).toEqual(expect.any(String));
+  }
+});
+
+it('Api_MalformedFragment_IsolatesFailureAndReturnsUnprocessableStatus', async () => {
+  // Arrange
+  const fixture = createBinaryFixture();
+  fixture.files.set('MAPS/UFO_110.MAP', new Uint8Array([0, 0, 0]));
+  const { url } = await startFixture(fixture.files);
+  // Act
+  const malformed = await fetch(`${url}/api/v1/fragments/UFO_110`);
+  const available = await fetch(`${url}/api/v1/fragments/UFO1A`);
+  // Assert
+  expect(malformed.status).toBe(422);
+  expect(await malformed.json()).toEqual({
+    error: {
+      code: 'FRAGMENT_UNAVAILABLE',
+      message: 'The MAP header or file length is invalid.',
+    },
+  });
+  expect(available.status).toBe(200);
 });
 
 async function startFixture(files) {

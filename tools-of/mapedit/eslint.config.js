@@ -19,6 +19,31 @@ const restrictLayers = (files, layers) => ({
   },
 });
 
+const restrictServerLayers = (
+  files,
+  parentDepth,
+  paths = [],
+  patterns = [],
+) => ({
+  files,
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        paths,
+        patterns: [
+          {
+            regex: `^(?:\\.\\./){${parentDepth},}(?:domain|application|state|components|infrastructure)(?:/|$)`,
+            message:
+              'Server modules must not import frontend layers. See architecture.md.',
+          },
+          ...patterns,
+        ],
+      },
+    ],
+  },
+});
+
 export default [
   {
     ignores: [
@@ -78,9 +103,43 @@ export default [
     ['src/components/**'],
     ['domain', 'application', 'infrastructure', 'server'],
   ),
-  restrictLayers(
-    ['src/server/**'],
-    ['domain', 'application', 'state', 'components', 'infrastructure'],
+  restrictServerLayers(['src/server/*.js'], 1),
+  restrictServerLayers(
+    ['src/server/application/*.js'],
+    2,
+    [
+      {
+        name: 'express',
+        message: 'Application must remain independent of HTTP.',
+      },
+    ],
+    [
+      {
+        group: ['../webapi/**', '../app.js', '../index.js'],
+        message: 'Application must not import Web API or bootstrap.',
+      },
+    ],
   ),
+  {
+    ...restrictServerLayers(
+      ['src/server/webapi/*.js'],
+      2,
+      ['node:fs', 'node:fs/promises', 'fs', 'fs/promises', 'yaml'],
+      [
+        {
+          group: [
+            '../application/**',
+            '../data/**',
+            '../app.js',
+            '../index.js',
+          ],
+          message:
+            'Controllers call supplied services; bootstrap wires the layers.',
+        },
+      ],
+    ),
+    ignores: ['**/*.test.js'],
+  },
+  restrictServerLayers(['src/server/webapi/*.test.js'], 2),
   prettier,
 ];
