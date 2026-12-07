@@ -13,6 +13,7 @@ export async function startController(prefix, router, cleanup) {
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   cleanup(() => new Promise((resolve) => server.close(resolve)));
+
   return `http://127.0.0.1:${server.address().port}${prefix}`;
 }
 
@@ -28,10 +29,12 @@ export async function createInstallation(
     await mkdir(path.dirname(filename), { recursive: true });
     await writeFile(filename, bytes);
   }
+
   const configurationFile = path.join(root, 'paths.yml');
   await writeFile(
     configurationFile,
     `XCOM: ${JSON.stringify(gameDirectory)}\n`,
   );
+
   return { root, gameDirectory, configurationFile };
 }

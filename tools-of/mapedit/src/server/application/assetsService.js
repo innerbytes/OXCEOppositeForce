@@ -15,6 +15,7 @@ export async function getAsset(id) {
   if (!asset) {
     throw createError('ASSET_NOT_FOUND', 'Unknown game asset.');
   }
+
   const filename = await realpath(asset.filename);
   if (!isInside(installation.root, filename)) {
     throw createError(
@@ -22,6 +23,7 @@ export async function getAsset(id) {
       'The asset is outside the configured game directory.',
     );
   }
+
   return { filename };
 }
 

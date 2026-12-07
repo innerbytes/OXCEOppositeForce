@@ -18,6 +18,7 @@ export function getVisibleMapBounds({ map, assets, activeLevel, selection }) {
           if (!reference) {
             continue;
           }
+
           const part = map.parts[reference];
           const frames = part.ufoDoor ? [part.frames[0]] : part.frames;
           for (const frame of new Set(frames)) {
@@ -31,6 +32,7 @@ export function getVisibleMapBounds({ map, assets, activeLevel, selection }) {
       }
     }
   }
+
   if (selection) {
     const point = projectTile(selection.x, selection.y, selection.z);
     const selector = getTileSelectorBounds(point);
@@ -39,19 +41,23 @@ export function getVisibleMapBounds({ map, assets, activeLevel, selection }) {
     bounds.top = Math.min(bounds.top, selector.top);
     bounds.bottom = Math.max(bounds.bottom, selector.bottom);
   }
+
   return bounds;
 
   function include(pixels, x, y) {
     if (!pixels) {
       return;
     }
+
     if (!cached.has(pixels)) {
       cached.set(pixels, getSpriteBounds(pixels));
     }
+
     const sprite = cached.get(pixels);
     if (!sprite) {
       return;
     }
+
     bounds.left = Math.min(bounds.left, x + sprite.left);
     bounds.right = Math.max(bounds.right, x + sprite.right);
     bounds.top = Math.min(bounds.top, y + sprite.top);
@@ -68,6 +74,7 @@ function getSpriteBounds(pixels) {
     if (!pixels[index]) {
       continue;
     }
+
     const x = index % 32;
     const y = Math.floor(index / 32);
     left = Math.min(left, x);
@@ -75,5 +82,6 @@ function getSpriteBounds(pixels) {
     top = Math.min(top, y);
     bottom = Math.max(bottom, y + 1);
   }
+
   return right ? { left, right, top, bottom } : null;
 }

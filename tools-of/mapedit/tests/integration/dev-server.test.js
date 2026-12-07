@@ -97,6 +97,7 @@ async function stop(child) {
   if (child.exitCode !== null || child.signalCode !== null) {
     return;
   }
+
   const exited = once(child, 'exit');
   const timeout = setTimeout(() => child.kill('SIGKILL'), 3000);
   child.kill('SIGTERM');

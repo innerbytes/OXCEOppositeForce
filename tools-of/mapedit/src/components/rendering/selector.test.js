@@ -8,6 +8,7 @@ it('Selector_ElapsedTime_TransitionsFromOriginalRedToWhiteAndBack', () => {
   const colors = [0, 500, 1000, 1500, 2000].map((elapsed) => {
     context.clearRect(-2, -2, 40, 48);
     drawTileSelector(context, { x: 0, y: 0 }, { front: true, elapsed });
+
     return readPixel(canvas, 16, 22, 8);
   });
   // Assert
@@ -27,6 +28,7 @@ it.each([1.5, 4, 8])('Selector_Zoom%s_RasterizesSmoothVectorEdges', (zoom) => {
   for (const front of [false, true]) {
     drawTileSelector(context, { x: 0, y: 0 }, { front, elapsed: 0 });
   }
+
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
   // Assert
   expect(
@@ -71,6 +73,7 @@ function createCanvas(zoom) {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   context.setTransform(zoom, 0, 0, zoom, 16, 16);
   context.imageSmoothingEnabled = false;
+
   return { canvas, context };
 }
 

@@ -13,6 +13,7 @@ export function getGame() {
 
 export function listFragments() {
   requireInstallation();
+
   return { game: installation.game.id, fragments: catalog };
 }
 
@@ -26,6 +27,7 @@ export function getFragment(id) {
       'This fragment is not in the configured installation.',
     );
   }
+
   if (fragment.status !== 'available') {
     throw createError('FRAGMENT_UNAVAILABLE', fragment.message, {
       fragmentStatus: fragment.status,
@@ -33,6 +35,7 @@ export function getFragment(id) {
   }
 
   const asset = (relative) => installation.files.get(relative.toUpperCase()).id;
+
   return {
     id: fragment.id,
     name: fragment.name,

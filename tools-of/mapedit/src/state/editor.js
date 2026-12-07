@@ -4,6 +4,7 @@ import { createStore } from 'zustand/vanilla';
 export function createEditorStore(editor) {
   let latestLoad = 0;
   let pendingCatalog;
+
   return createStore((set, get) => ({
     game: null,
     fragments: [],
@@ -21,6 +22,7 @@ export function createEditorStore(editor) {
       if (pendingCatalog) {
         return pendingCatalog;
       }
+
       set({ catalogStatus: 'loading', catalogError: null });
       pendingCatalog = editor
         .listFragments()
@@ -33,6 +35,7 @@ export function createEditorStore(editor) {
         .finally(() => {
           pendingCatalog = null;
         });
+
       return pendingCatalog;
     },
     async openFragment(id) {
@@ -62,6 +65,7 @@ export function createEditorStore(editor) {
       if (!map) {
         return;
       }
+
       const level = Math.min(map.levels - 1, Math.max(0, activeLevel + delta));
       set({
         activeLevel: level,
@@ -83,6 +87,7 @@ export function createEditorStore(editor) {
       if (!map) {
         return;
       }
+
       const x = Math.max(
         0,
         Math.min(

@@ -2,6 +2,7 @@ import path from 'node:path';
 
 export function isInside(root, filename) {
   const relative = path.relative(root, filename);
+
   return (
     relative !== '' &&
     relative !== '..' &&

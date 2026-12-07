@@ -20,6 +20,7 @@ beforeAll(async () => {
     await mkdir(path.dirname(destination), { recursive: true });
     await writeFile(destination, bytes);
   }
+
   const configurationFile = path.join(temporary, 'paths.yml');
   await writeFile(
     configurationFile,
@@ -36,6 +37,7 @@ afterAll(async () => {
   if (server) {
     await new Promise((resolve) => server.close(resolve));
   }
+
   if (temporary) {
     await rm(temporary, { recursive: true, force: true });
   }
@@ -69,6 +71,7 @@ it('Viewer_BuiltApplication_LoadsRealApiRendersAndSupportsKeyboard', async () =>
     const pixels = canvas
       .getContext('2d')
       .getImageData(0, 0, canvas.width, canvas.height).data;
+
     return pixels.some((value, index) => index % 4 === 3 && value > 0);
   });
   // Assert
@@ -89,6 +92,7 @@ it('Viewer_BuiltApplication_LoadsRealApiRendersAndSupportsKeyboard', async () =>
       ),
     ).toBe(true);
   }
+
   await page.close();
 });
 

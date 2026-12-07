@@ -7,6 +7,7 @@ export function createEditor(repository) {
     async loadFragment(id) {
       const decoded = await repository.loadFragment(id);
       const map = createMapModel(decoded);
+
       return {
         map,
         assets: {
@@ -26,6 +27,7 @@ export function createEditor(repository) {
       ) {
         return null;
       }
+
       return { ...coordinates };
     },
   };

@@ -4,6 +4,7 @@ import { validateId } from './validation.js';
 export function createAssetsController(service) {
   const router = Router();
   router.get('/:id', getAsset);
+
   return router;
 
   /**

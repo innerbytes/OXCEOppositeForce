@@ -28,6 +28,7 @@ try {
       'MAPEDIT_DEV_PORT must be a port number between 0 and 65535.',
     );
   }
+
   await listen(requestedPort);
   console.log(
     `Map editor development server\n  Local: http://127.0.0.1:${server.address().port}/`,
@@ -50,6 +51,7 @@ function listen(port) {
       server.off('error', onError);
       resolve();
     }
+
     function onError(error) {
       server.off('listening', onListening);
       if (error.code === 'EADDRINUSE' && port < 65535) {
@@ -59,6 +61,7 @@ function listen(port) {
         reject(error);
       }
     }
+
     server.once('error', onError);
     server.once('listening', onListening);
     server.listen(port, '127.0.0.1');

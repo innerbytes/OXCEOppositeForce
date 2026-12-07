@@ -8,5 +8,6 @@ export function validateId(id, kind) {
   if (typeof id !== 'string' || !pattern.test(id)) {
     throw Object.assign(new Error(`Invalid ${kind} ID.`), { code });
   }
+
   return id;
 }

@@ -26,6 +26,7 @@ try {
       failures.push({ id: fragment.id, message: error.message });
     }
   }
+
   console.log(
     JSON.stringify(
       {

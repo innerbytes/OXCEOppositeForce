@@ -7,12 +7,14 @@ export function createBinaryFixture() {
       }
     }
   }
+
   const object = new Uint8Array(1280);
   for (let y = 10; y < 30; y++) {
     for (let x = 10; x < 22; x++) {
       object[y * 32 + x] = 2;
     }
   }
+
   const alternate = object.map((pixel) => (pixel ? 3 : 0));
   const blankSet = encodeSprites([new Uint8Array(1280), floor]);
   const terrainSet = encodeSprites([floor, object, alternate]);
@@ -35,6 +37,7 @@ export function createBinaryFixture() {
     ['TERRAIN/UFO1.TAB', terrainSet.tab],
     ['GEODATA/PALETTES.DAT', palette],
   ]);
+
   return { files };
 }
 
@@ -47,6 +50,7 @@ export function createDecodedFixture() {
     ufoDoor: false,
     bigWall: 0,
   };
+
   return {
     id: 'TEST',
     name: 'TEST',
@@ -83,5 +87,6 @@ function encodeSprites(sprites) {
     pck.set(pixels, offset + 1);
     pck[offset + 1281] = 255;
   });
+
   return { pck, tab };
 }

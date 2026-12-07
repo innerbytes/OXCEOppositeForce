@@ -16,6 +16,7 @@ export function createHttpRepository({
         bytes(entry.pck),
         bytes(entry.tab),
       ]);
+
       return {
         name: entry.name,
         records: decodeMcd(mcd),
@@ -29,7 +30,9 @@ export function createHttpRepository({
       if (game.status !== 'ready') {
         throw new Error(game.message);
       }
+
       const catalog = await json('/game/catalog');
+
       return { game, fragments: catalog.fragments };
     },
     async loadFragment(id) {
@@ -41,6 +44,7 @@ export function createHttpRepository({
           decodeUfoPalette(await bytes(manifest.palette)),
         ),
       ]);
+
       return {
         id: manifest.id,
         name: manifest.name,
@@ -60,6 +64,7 @@ export function createHttpRepository({
           `Game data request failed (${response.status}).`,
       );
     }
+
     return response[format]();
   }
 
@@ -71,6 +76,7 @@ export function createHttpRepository({
       });
       cache.set(key, pending);
     }
+
     return cache.get(key);
   }
 }

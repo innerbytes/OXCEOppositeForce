@@ -12,12 +12,14 @@ export function createMapModel({ id, name, map, terrainSets }) {
   ) {
     throw new Error('Invalid map dimensions or tile count.');
   }
+
   if (
     terrainSets[0]?.name !== 'BLANKS' ||
     terrainSets[0].records.length !== 2
   ) {
     throw new Error('The map requires the two reserved BLANKS records.');
   }
+
   const parts = terrainSets.flatMap((set, setIndex) =>
     set.records.map((record) => ({ ...record, setIndex })),
   );
@@ -33,6 +35,7 @@ export function createMapModel({ id, name, map, terrainSets }) {
       }
     }
   }
+
   for (const reference of tiles) {
     if (reference !== 0 && !parts[reference]) {
       throw new Error(
@@ -40,6 +43,7 @@ export function createMapModel({ id, name, map, terrainSets }) {
       );
     }
   }
+
   return { id, name, width, height, levels, tiles, parts };
 }
 
@@ -55,7 +59,9 @@ export function getTileParts(map, x, y, z) {
   ) {
     return null;
   }
+
   const offset = ((z * map.height + y) * map.width + x) * 4;
+
   return Array.from(map.tiles.subarray(offset, offset + 4), (reference) =>
     reference === 0 ? null : map.parts[reference],
   );

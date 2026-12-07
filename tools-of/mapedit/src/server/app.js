@@ -29,5 +29,6 @@ export async function createServerApp({
   app.use(express.static(distDirectory, { dotfiles: 'deny' }));
   app.use(handlePageNotFound);
   app.use(handleApiError);
+
   return app;
 }

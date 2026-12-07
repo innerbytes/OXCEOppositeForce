@@ -21,6 +21,7 @@ export async function buildCatalog(installation) {
     if (!relative.startsWith('MAPS/') || !relative.endsWith('.MAP')) {
       continue;
     }
+
     const id = path.basename(relative, '.MAP');
     const definition = known.get(id);
     const fragment = {
@@ -45,6 +46,7 @@ export async function buildCatalog(installation) {
       ) {
         throw new Error('The MAP header or file length is invalid.');
       }
+
       fragment.dimensions = { width, height, levels };
       if (definition) {
         const required = [
@@ -67,8 +69,10 @@ export async function buildCatalog(installation) {
       fragment.status = 'malformed-map';
       fragment.message = error.message;
     }
+
     fragments.push(fragment);
   }
+
   return fragments.sort(
     (left, right) =>
       left.group.localeCompare(right.group) ||

@@ -3,6 +3,7 @@ import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import prettier from 'eslint-config-prettier';
+import stylistic from '@stylistic/eslint-plugin';
 
 const restrictLayers = (files, layers) => ({
   files,
@@ -144,6 +145,14 @@ export default [
   prettier,
   {
     files: ['**/*.{js,jsx}'],
-    rules: { curly: ['error', 'all'] },
+    plugins: { '@stylistic': stylistic },
+    rules: {
+      curly: ['error', 'all'],
+      '@stylistic/padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: 'block-like', next: '*' },
+        { blankLine: 'always', prev: '*', next: 'return' },
+      ],
+    },
   },
 ];

@@ -6,6 +6,7 @@ export function createGameController(service) {
   router.get('/', getGame);
   router.get('/catalog', listFragments);
   router.get('/fragments/:id', getFragment);
+
   return router;
 
   /**

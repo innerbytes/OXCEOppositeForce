@@ -11,6 +11,7 @@ export function createMapRenderer(canvas, actions) {
   if (!context) {
     throw new Error('Canvas 2D is unavailable in this browser.');
   }
+
   const events = new AbortController();
   const sprites = new Map();
   const keys = new Set();
@@ -74,6 +75,7 @@ export function createMapRenderer(canvas, actions) {
       if (disposed) {
         return;
       }
+
       const changedMap = nextScene.map !== scene?.map;
       const changedLevel = nextScene.activeLevel !== scene?.activeLevel;
       scene = nextScene;
@@ -93,12 +95,14 @@ export function createMapRenderer(canvas, actions) {
       } else if (fitted && changedLevel) {
         fit();
       }
+
       invalidate();
     },
     command(type) {
       if (disposed || !scene) {
         return;
       }
+
       if (type === 'fit') {
         fit();
       } else if (type === 'zoom-in') {
@@ -123,6 +127,7 @@ export function createMapRenderer(canvas, actions) {
     if (disposed) {
       return;
     }
+
     const previousWidth = width;
     const previousHeight = height;
     width = canvas.clientWidth;
@@ -135,6 +140,7 @@ export function createMapRenderer(canvas, actions) {
     if (fitted && scene) {
       fit();
     }
+
     invalidate();
   }
 
@@ -142,6 +148,7 @@ export function createMapRenderer(canvas, actions) {
     if (!scene || !width || !height) {
       return;
     }
+
     const { left, right, top, bottom } = getVisibleMapBounds(scene);
     camera.zoom = Math.min(
       Math.max(1, width - fitPadding * 2) / (right - left),
@@ -173,6 +180,7 @@ export function createMapRenderer(canvas, actions) {
     if (disposed) {
       return;
     }
+
     dirty = true;
     if (!request) {
       request = requestAnimationFrame(tick);
@@ -184,6 +192,7 @@ export function createMapRenderer(canvas, actions) {
     if (disposed || !scene) {
       return;
     }
+
     const elapsed = lastTime ? Math.min(time - lastTime, 50) : 0;
     lastTime = time;
     if (keys.size) {
@@ -193,6 +202,7 @@ export function createMapRenderer(canvas, actions) {
       camera.y += (Number(keys.has('w')) - Number(keys.has('s'))) * distance;
       dirty = true;
     }
+
     const frame = Math.floor(Math.max(0, time - epoch) / 100) % 8;
     const pulsing = Boolean(scene.selection) && !reducedMotion.matches;
     if (dirty || (animated && frame !== lastFrame) || pulsing) {
@@ -202,9 +212,11 @@ export function createMapRenderer(canvas, actions) {
       if (performance.getEntriesByName('mapedit:draw').length > 500) {
         performance.clearMeasures('mapedit:draw');
       }
+
       lastFrame = frame;
       dirty = false;
     }
+
     if (animated || keys.size || pulsing) {
       request = requestAnimationFrame(tick);
     }
@@ -231,6 +243,7 @@ export function createMapRenderer(canvas, actions) {
           ) {
             continue;
           }
+
           const offset = ((z * map.height + y) * map.width + x) * 4;
           const references = map.tiles.subarray(offset, offset + 4);
           const selected =
@@ -243,6 +256,7 @@ export function createMapRenderer(canvas, actions) {
               animate: !reducedMotion.matches,
             });
           }
+
           drawPart(references[1], point, frame);
           drawPart(references[2], point, frame, references[1] !== 0);
           drawPart(references[3], point, frame);
@@ -262,6 +276,7 @@ export function createMapRenderer(canvas, actions) {
     if (reference === 0) {
       return;
     }
+
     const part = scene.map.parts[reference];
     const spriteIndex = part.frames[part.ufoDoor ? 0 : frame];
     const key = `${part.setIndex}:${spriteIndex}`;
@@ -299,9 +314,11 @@ export function createMapRenderer(canvas, actions) {
           index * 4,
         );
       }
+
       imageContext.putImageData(data, 0, 0);
       sprites.set(key, image);
     }
+
     return sprites.get(key);
   }
 
@@ -310,11 +327,13 @@ export function createMapRenderer(canvas, actions) {
       image.width = 0;
       image.height = 0;
     }
+
     sprites.clear();
   }
 
   function pointerPosition(event) {
     const bounds = canvas.getBoundingClientRect();
+
     return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
   }
 
@@ -322,6 +341,7 @@ export function createMapRenderer(canvas, actions) {
     if (!scene || (event.button !== 0 && event.button !== 1)) {
       return;
     }
+
     event.preventDefault();
     canvas.focus();
     const point = pointerPosition(event);
@@ -343,16 +363,19 @@ export function createMapRenderer(canvas, actions) {
     if (!drag) {
       return;
     }
+
     const point = pointerPosition(event);
     if (Math.hypot(point.x - drag.startX, point.y - drag.startY) > 4) {
       drag.moved = true;
     }
+
     if (drag.pan) {
       fitted = false;
       camera.x += point.x - drag.x;
       camera.y += point.y - drag.y;
       invalidate();
     }
+
     drag.x = point.x;
     drag.y = point.y;
   }
@@ -361,6 +384,7 @@ export function createMapRenderer(canvas, actions) {
     if (!drag) {
       return;
     }
+
     if (!drag.pan && !drag.moved && scene) {
       const point = pointerPosition(event);
       const tile = pickTile(
@@ -374,10 +398,12 @@ export function createMapRenderer(canvas, actions) {
         actions.onSelect(tile);
       }
     }
+
     drag = null;
     if (canvas.hasPointerCapture(event.pointerId)) {
       canvas.releasePointerCapture(event.pointerId);
     }
+
     canvas.style.cursor = space ? 'grab' : 'crosshair';
   }
 
@@ -385,6 +411,7 @@ export function createMapRenderer(canvas, actions) {
     if (event.altKey || event.ctrlKey || event.metaKey) {
       return;
     }
+
     const moves = {
       ArrowLeft: [-1, 0],
       ArrowRight: [1, 0],
@@ -417,6 +444,7 @@ export function createMapRenderer(canvas, actions) {
       if (!keys.size) {
         lastTime = performance.now();
       }
+
       keys.add(event.key.toLowerCase());
       invalidate();
     }

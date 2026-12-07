@@ -61,6 +61,7 @@ it('Renderer_DifferentRefreshRates_UsesSameElapsedTimeAnimationPhase', () => {
   vi.spyOn(performance, 'now').mockReturnValue(0);
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
     queue.set(++sequence, callback);
+
     return sequence;
   });
   vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) =>
@@ -71,6 +72,7 @@ it('Renderer_DifferentRefreshRates_UsesSameElapsedTimeAnimationPhase', () => {
     queue.clear();
     callbacks.forEach((callback) => callback(time));
   };
+
   const scene = createScene();
   scene.map.parts[3].frames = [1, 2, 1, 2, 1, 2, 1, 2];
   const first = setupRenderer();
@@ -85,6 +87,7 @@ it('Renderer_DifferentRefreshRates_UsesSameElapsedTimeAnimationPhase', () => {
   for (let time = 0; time <= 100; time += 10) {
     advance(time);
   }
+
   const fast = second.canvas.toDataURL();
   // Assert
   expect(fast).toBe(slow);
@@ -97,6 +100,7 @@ it('Renderer_StaticMapSelection_PulsesByElapsedTimeAndStopsAfterClearing', () =>
   vi.spyOn(performance, 'now').mockReturnValue(0);
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
     queue.set(++sequence, callback);
+
     return sequence;
   });
   vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) =>
@@ -107,6 +111,7 @@ it('Renderer_StaticMapSelection_PulsesByElapsedTimeAndStopsAfterClearing', () =>
     queue.clear();
     callbacks.forEach((callback) => callback(time));
   };
+
   const { canvas, renderer } = setupRenderer();
   const scene = { ...createScene(), selection: { x: 0, y: 0, z: 0 } };
   renderer.update(scene);
@@ -207,6 +212,7 @@ it.each([
     for (let tile = 0; tile < 400; tile++) {
       scene.map.tiles[tile * 4] = 2;
     }
+
     scene.assets.terrainSets[0].sprites[0] = new Uint8Array(1280).fill(1);
     // Act
     renderer.update(scene);
@@ -252,6 +258,7 @@ it('Renderer_ClosedUfoDoor_DoesNotCycleItsFrames', () => {
   vi.spyOn(performance, 'now').mockReturnValue(0);
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
     queue.set(++sequence, callback);
+
     return sequence;
   });
   vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) =>
@@ -262,6 +269,7 @@ it('Renderer_ClosedUfoDoor_DoesNotCycleItsFrames', () => {
     queue.clear();
     callbacks.forEach((callback) => callback(time));
   };
+
   const { canvas, renderer } = setupRenderer();
   const scene = createScene();
   scene.map.parts[3] = {
@@ -291,6 +299,7 @@ function setupRenderer(width = 400, height = 300) {
     renderer.dispose();
     canvas.remove();
   });
+
   return { canvas, renderer, actions };
 }
 
@@ -312,12 +321,14 @@ function createScene() {
       }
     }
   }
+
   const object = new Uint8Array(1280);
   for (let y = 10; y < 32; y++) {
     for (let x = 8; x < 24; x++) {
       object[y * 32 + x] = 2;
     }
   }
+
   const palette = new Uint8Array(1024);
   palette.set([0, 0, 255, 255, 0, 255, 0, 255, 255, 0, 0, 255], 4);
   const record = {
@@ -345,6 +356,7 @@ function createScene() {
       { sprites: [floor, object, object.map((pixel) => (pixel ? 3 : 0))] },
     ],
   };
+
   return { map, assets, activeLevel: 0, selection: null };
 }
 
@@ -358,6 +370,7 @@ function countOpaque(canvas) {
       count++;
     }
   }
+
   return count;
 }
 
@@ -376,6 +389,7 @@ function countColor(canvas, red, green, blue) {
       count++;
     }
   }
+
   return count;
 }
 
@@ -392,12 +406,14 @@ function getPaintedBounds(canvas) {
       if (!pixels[(y * canvas.width + x) * 4 + 3]) {
         continue;
       }
+
       left = Math.min(left, x);
       top = Math.min(top, y);
       right = Math.max(right, x + 1);
       bottom = Math.max(bottom, y + 1);
     }
   }
+
   return {
     left,
     top,
@@ -411,6 +427,7 @@ function getPaintedBounds(canvas) {
 function readMapPixel(canvas, x, y) {
   const context = canvas.getContext('2d');
   const point = new DOMPoint(x, y).matrixTransform(context.getTransform());
+
   return context.getImageData(Math.floor(point.x), Math.floor(point.y), 1, 1)
     .data;
 }

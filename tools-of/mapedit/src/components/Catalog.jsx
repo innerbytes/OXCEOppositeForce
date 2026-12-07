@@ -30,15 +30,19 @@ export function Catalog() {
       ) {
         continue;
       }
+
       if (!result.has(fragment.group)) {
         result.set(fragment.group, new Map());
       }
+
       const categories = result.get(fragment.group);
       if (!categories.has(fragment.category)) {
         categories.set(fragment.category, []);
       }
+
       categories.get(fragment.category).push(fragment);
     }
+
     return [...result.entries()];
   }, [fragments, query]);
   const visibleKeys = new Set();
@@ -47,6 +51,7 @@ export function Catalog() {
     if (!query && !expanded.has(group)) {
       continue;
     }
+
     for (const [category, items] of categories) {
       const key = `${group}/${category}`;
       visibleKeys.add(key);
@@ -55,6 +60,7 @@ export function Catalog() {
       }
     }
   }
+
   const tabKey = visibleKeys.has(focusedKey) ? focusedKey : groups[0]?.[0];
   const matchingCount = groups.reduce(
     (count, [, categories]) =>
@@ -71,6 +77,7 @@ export function Catalog() {
       } else {
         next.add(key);
       }
+
       return next;
     });
   }
@@ -80,6 +87,7 @@ export function Catalog() {
     if (!item) {
       return;
     }
+
     const rows = [...tree.current.querySelectorAll('[role="treeitem"]')];
     const index = rows.indexOf(item);
     let destination;
@@ -121,6 +129,7 @@ export function Catalog() {
     } else {
       return;
     }
+
     event.preventDefault();
     destination?.focus();
   }
@@ -132,6 +141,7 @@ export function Catalog() {
 
   function branch(key, label, count, children, root = false) {
     const isExpanded = Boolean(query) || expanded.has(key);
+
     return (
       <div
         key={key}

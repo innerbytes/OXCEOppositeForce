@@ -67,6 +67,7 @@ export function drawTileSelector(
       context.lineTo(...vertex);
     }
   }
+
   context.stroke();
   context.restore();
 }

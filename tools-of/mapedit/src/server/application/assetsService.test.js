@@ -56,6 +56,7 @@ it.each(['configuration-error', 'unsupported'])(
     if (status === 'unsupported') {
       fixture.files.set('GEODATA/PALETTES.DAT', new Uint8Array(2322));
     }
+
     const { configurationFile } = await createInstallation(
       cleanup,
       fixture.files,
@@ -63,6 +64,7 @@ it.each(['configuration-error', 'unsupported'])(
     if (status === 'configuration-error') {
       await rm(configurationFile);
     }
+
     const installation = await discoverInstallation(configurationFile);
     service.initialize(installation);
     // Act

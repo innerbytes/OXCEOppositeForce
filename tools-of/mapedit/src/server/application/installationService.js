@@ -20,6 +20,7 @@ export async function discoverInstallation(configurationFile) {
     if (typeof configuration?.XCOM !== 'string' || !configuration.XCOM.trim()) {
       throw new Error('Set XCOM to your game directory in paths.yml.');
     }
+
     result.root = await realpath(
       path.resolve(path.dirname(configurationFile), configuration.XCOM),
     );
@@ -32,12 +33,14 @@ export async function discoverInstallation(configurationFile) {
       ) {
         continue;
       }
+
       for (const file of await readdir(path.join(result.root, folder.name), {
         withFileTypes: true,
       })) {
         if (!file.isFile()) {
           continue;
         }
+
         const relative = `${directory}/${file.name.toUpperCase()}`;
         if (
           !/\.(MAP|MCD|PCK|TAB)$/.test(relative) &&
@@ -45,20 +48,24 @@ export async function discoverInstallation(configurationFile) {
         ) {
           continue;
         }
+
         const filename = path.join(result.root, folder.name, file.name);
         const resolved = await realpath(filename);
         if (!isInside(result.root, resolved)) {
           continue;
         }
+
         if (result.files.has(relative)) {
           throw new Error(`Ambiguous game filename: ${relative}.`);
         }
+
         const id = Buffer.from(relative).toString('base64url');
         const asset = { id, filename: resolved };
         result.files.set(relative, asset);
         result.assets.set(id, asset);
       }
     }
+
     const palette = result.files.get('GEODATA/PALETTES.DAT');
     if (
       !palette ||
@@ -72,8 +79,10 @@ export async function discoverInstallation(configurationFile) {
         message:
           'This version supports the original UFO: Enemy Unknown / X-COM: UFO Defense data. TFTD and other games are not supported yet.',
       };
+
       return result;
     }
+
     result.game = {
       id: 'ufo',
       name: 'UFO: Enemy Unknown',
@@ -87,5 +96,6 @@ export async function discoverInstallation(configurationFile) {
         ? 'Cannot find paths.yml or the configured game directory. Copy paths.example.yml to paths.yml, set XCOM, and restart the server.'
         : `Unable to configure game data: ${error.message}`;
   }
+
   return result;
 }

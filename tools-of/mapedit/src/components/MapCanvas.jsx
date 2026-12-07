@@ -24,6 +24,7 @@ export function MapCanvas() {
       onZoom: setZoom,
     });
     renderer.current = instance;
+
     return () => {
       instance.dispose();
       renderer.current = null;

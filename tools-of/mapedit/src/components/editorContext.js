@@ -8,5 +8,6 @@ export function useEditor(selector) {
   if (!store) {
     throw new Error('Editor components require an editor store.');
   }
+
   return useStore(store, selector);
 }

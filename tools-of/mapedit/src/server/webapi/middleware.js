@@ -30,6 +30,7 @@ export function handleApiError(error, _request, response, next) {
   if (response.headersSent) {
     return next(error);
   }
+
   const knownCode = Object.hasOwn(errorStatuses, error.code);
   const status =
     error.code === 'FRAGMENT_UNAVAILABLE'
@@ -40,6 +41,7 @@ export function handleApiError(error, _request, response, next) {
   if (status === 500) {
     console.error(error);
   }
+
   response.status(status).json({
     error: {
       code:

@@ -134,6 +134,7 @@ it('Api_InvalidAndUnknownIds_PreservesJsonErrorsAndRouteBoundaries', async () =>
   const results = await Promise.all(
     requests.map(async ([endpoint]) => {
       const response = await fetch(`${url}/api/v1${endpoint}`);
+
       return { status: response.status, body: await response.json() };
     }),
   );
@@ -171,6 +172,7 @@ async function startFixture(files) {
     await mkdir(path.dirname(destination), { recursive: true });
     await writeFile(destination, bytes);
   }
+
   const configurationFile = path.join(root, 'paths.yml');
   await writeFile(
     configurationFile,
@@ -180,6 +182,7 @@ async function startFixture(files) {
     configurationFile,
     distDirectory: path.join(root, 'dist'),
   });
+
   return { url: await listen(app), root };
 }
 
@@ -187,5 +190,6 @@ async function listen(app) {
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   cleanups.push(() => new Promise((resolve) => server.close(resolve)));
+
   return `http://127.0.0.1:${server.address().port}`;
 }
