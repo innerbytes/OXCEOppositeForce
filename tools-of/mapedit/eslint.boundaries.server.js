@@ -1,111 +1,137 @@
-export const serverLayerDependencies = {
+import boundaries from 'eslint-plugin-boundaries';
+
+const layerDependencies = {
   'server-application': ['server-data'],
   'server-webapi': ['server-application'],
   'server-bootstrap': ['server-application', 'server-webapi', 'server-data'],
+  'server-test': [
+    'server-bootstrap',
+    'server-application',
+    'server-webapi',
+    'server-data',
+  ],
 };
-
-export const serverBoundaryFiles = [
-  { pattern: 'src/server/application/**', category: 'server-application' },
-  { pattern: 'src/server/webapi/**', category: 'server-webapi' },
-  {
-    pattern: ['src/server/*.js', 'src/server/*.test.jsx'],
-    category: 'server-bootstrap',
-  },
-  { pattern: 'src/server/data/**', category: 'server-data' },
-];
-
-export const serverBoundaryPolicies = [
-  {
-    from: {
-      file: {
-        categories: ['server-application', 'server-webapi', 'server-bootstrap'],
-      },
-    },
-    disallow: {
-      to: {
-        module: {
-          source: [
-            'react',
-            'react/**',
-            'react-dom',
-            'react-dom/**',
-            'zustand',
-            'zustand/**',
-          ],
-        },
-      },
-    },
-    message:
-      'Server modules must not depend on frontend libraries. See src/server/architecture.md.',
-  },
-  {
-    from: { file: { categories: 'server-application' } },
-    disallow: {
-      to: {
-        module: {
-          source: [
-            'express',
-            'express/**',
-            'express-zod-api',
-            'express-zod-api/**',
-          ],
-        },
-      },
-      dependency: { nodeKind: ['require', 'dynamic-import'] },
-    },
-    message:
-      'Application must remain independent of HTTP. See src/server/architecture.md.',
-  },
-  {
-    from: {
-      file: { categories: { anyOf: ['server-webapi'], noneOf: ['unit-test'] } },
-    },
-    disallow: {
-      to: {
-        module: {
-          source: ['node:fs', 'node:fs/**', 'fs', 'fs/**', 'yaml', 'yaml/**'],
-        },
-      },
-      dependency: { nodeKind: ['require', 'dynamic-import'] },
-    },
-    message:
-      'Web API must leave data access to Application. See src/server/architecture.md.',
-  },
-];
 
 export default [
   {
-    files: ['src/server/application/**/*.{js,jsx}'],
+    basePath: import.meta.dirname,
+    files: ['src/server/**/*.{js,jsx}'],
+    plugins: { boundaries },
+    settings: {
+      'boundaries/root-path': import.meta.dirname,
+      'boundaries/files': [
+        {
+          pattern: 'src/server/application/**',
+          category: 'server-application',
+        },
+        { pattern: 'src/server/webapi/**', category: 'server-webapi' },
+        {
+          pattern: ['src/server/app.js', 'src/server/index.js'],
+          category: 'server-bootstrap',
+        },
+        { pattern: 'src/server/*.test.{js,jsx}', category: 'server-test' },
+        { pattern: 'src/server/data/**', category: 'server-data' },
+        { pattern: 'src/server/**/*.test.{js,jsx}', category: 'unit-test' },
+        { pattern: 'tests/fixtures/**', category: 'test-helper' },
+      ],
+    },
     rules: {
-      'no-restricted-imports': [
+      'boundaries/dependencies': [
         'error',
         {
-          paths: [
+          default: 'disallow',
+          checkUnknownLocals: true,
+          checkInternals: true,
+          checkAllOrigins: true,
+          policies: [
             {
-              name: 'express',
+              allow: { to: { module: { origin: ['external', 'core'] } } },
+            },
+            ...Object.entries(layerDependencies).map(
+              ([layer, dependencies]) => ({
+                from: { file: { categories: layer } },
+                allow: {
+                  to: { file: { categories: [layer, ...dependencies] } },
+                },
+              }),
+            ),
+            {
+              from: { file: { categories: 'unit-test' } },
+              allow: { to: { file: { categories: 'test-helper' } } },
+            },
+            {
+              from: { file: { categories: { noneOf: ['unit-test'] } } },
+              disallow: {
+                to: { file: { categories: ['unit-test', 'test-helper'] } },
+              },
+            },
+            {
+              disallow: {
+                to: {
+                  module: {
+                    source: [
+                      'react',
+                      'react/**',
+                      'react-dom',
+                      'react-dom/**',
+                      'zustand',
+                      'zustand/**',
+                    ],
+                  },
+                },
+              },
+              message: 'Server modules must not depend on frontend libraries.',
+            },
+            {
+              from: { file: { categories: 'server-application' } },
+              disallow: {
+                to: {
+                  module: {
+                    source: [
+                      'express',
+                      'express/**',
+                      'express-zod-api',
+                      'express-zod-api/**',
+                    ],
+                  },
+                },
+              },
               message: 'Application must remain independent of HTTP.',
             },
             {
-              name: 'express-zod-api',
-              message: 'Application must remain independent of HTTP.',
+              from: {
+                file: {
+                  categories: {
+                    anyOf: ['server-webapi'],
+                    noneOf: ['unit-test'],
+                  },
+                },
+              },
+              disallow: {
+                to: {
+                  module: {
+                    source: [
+                      'node:fs',
+                      'node:fs/**',
+                      'fs',
+                      'fs/**',
+                      'yaml',
+                      'yaml/**',
+                    ],
+                  },
+                },
+              },
+              message: 'Web API must leave data access to Application.',
             },
           ],
-          patterns: ['express/**', 'express-zod-api/**'],
         },
       ],
     },
   },
   {
-    files: ['src/server/webapi/**/*.{js,jsx}'],
+    basePath: import.meta.dirname,
+    files: ['src/server/**/*.{js,jsx}'],
     ignores: ['**/*.test.{js,jsx}'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: ['node:fs', 'fs', 'yaml'],
-          patterns: ['node:fs/**', 'fs/**', 'yaml/**'],
-        },
-      ],
-    },
+    rules: { 'boundaries/no-unknown-files': 'error' },
   },
 ];
