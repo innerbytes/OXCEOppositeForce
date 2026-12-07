@@ -9,9 +9,12 @@ Prefer JavaScript modules and functions for organizing code. Use classes when se
 
 Avoid exporting of any entities that are not used in the production code. Using in tests should not be a reason to export an entity. All tests must be black boxed and rely only on the public API of the modules.
 
-Put the public API of a module at the top, followed by internal helper functions and constants.
-
-Put any state (like const, var, let declarations) at the top of the module, before defining functions.
+Module entities order:
+- import statements
+- private value constants that are subject to user change (like strings, numbers, booleans, ids, etc)
+- internal state (var, let variables), if any
+- exported entities (constants, then functions, then objects, then classes)
+- private entities
 
 ## Architecture
 
