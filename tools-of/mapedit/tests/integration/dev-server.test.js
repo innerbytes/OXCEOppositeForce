@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 
 const cleanups = [];
 afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+  for (const cleanup of cleanups.splice(0).reverse()) {
+    await cleanup();
+  }
 });
 
 it('DevServer_OccupiedPort_StartsIndependentFrontendAndApiOnNextPort', async () => {
@@ -77,7 +79,9 @@ function getLocalUrl(child) {
     child.stdout.on('data', (data) => {
       output += data.toString();
       const match = output.match(/Local: (http:\/\/127\.0\.0\.1:\d+)/);
-      if (match) resolve(match[1]);
+      if (match) {
+        resolve(match[1]);
+      }
     });
     child.stderr.on('data', (data) => {
       output += data.toString();
@@ -90,7 +94,9 @@ function getLocalUrl(child) {
 }
 
 async function stop(child) {
-  if (child.exitCode !== null || child.signalCode !== null) return;
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return;
+  }
   const exited = once(child, 'exit');
   const timeout = setTimeout(() => child.kill('SIGKILL'), 3000);
   child.kill('SIGTERM');

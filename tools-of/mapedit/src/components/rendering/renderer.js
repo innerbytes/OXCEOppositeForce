@@ -8,7 +8,9 @@ const fitPadding = 8;
 /** Owns graphics resources and input listeners. Scene data is read-only. */
 export function createMapRenderer(canvas, actions) {
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('Canvas 2D is unavailable in this browser.');
+  if (!context) {
+    throw new Error('Canvas 2D is unavailable in this browser.');
+  }
   const events = new AbortController();
   const sprites = new Map();
   const keys = new Set();
@@ -69,7 +71,9 @@ export function createMapRenderer(canvas, actions) {
 
   return {
     update(nextScene) {
-      if (disposed) return;
+      if (disposed) {
+        return;
+      }
       const changedMap = nextScene.map !== scene?.map;
       const changedLevel = nextScene.activeLevel !== scene?.activeLevel;
       scene = nextScene;
@@ -86,14 +90,22 @@ export function createMapRenderer(canvas, actions) {
             part.frames.some((frame) => frame !== part.frames[0]),
         );
         fit();
-      } else if (fitted && changedLevel) fit();
+      } else if (fitted && changedLevel) {
+        fit();
+      }
       invalidate();
     },
     command(type) {
-      if (disposed || !scene) return;
-      if (type === 'fit') fit();
-      else if (type === 'zoom-in') zoomAt(1, width / 2, height / 2);
-      else if (type === 'zoom-out') zoomAt(-1, width / 2, height / 2);
+      if (disposed || !scene) {
+        return;
+      }
+      if (type === 'fit') {
+        fit();
+      } else if (type === 'zoom-in') {
+        zoomAt(1, width / 2, height / 2);
+      } else if (type === 'zoom-out') {
+        zoomAt(-1, width / 2, height / 2);
+      }
     },
     dispose() {
       disposed = true;
@@ -108,7 +120,9 @@ export function createMapRenderer(canvas, actions) {
   };
 
   function resize() {
-    if (disposed) return;
+    if (disposed) {
+      return;
+    }
     const previousWidth = width;
     const previousHeight = height;
     width = canvas.clientWidth;
@@ -118,12 +132,16 @@ export function createMapRenderer(canvas, actions) {
     canvas.height = Math.round(height * pixelRatio);
     camera.x += (width - previousWidth) / 2;
     camera.y += (height - previousHeight) / 2;
-    if (fitted && scene) fit();
+    if (fitted && scene) {
+      fit();
+    }
     invalidate();
   }
 
   function fit() {
-    if (!scene || !width || !height) return;
+    if (!scene || !width || !height) {
+      return;
+    }
     const { left, right, top, bottom } = getVisibleMapBounds(scene);
     camera.zoom = Math.min(
       Math.max(1, width - fitPadding * 2) / (right - left),
@@ -152,14 +170,20 @@ export function createMapRenderer(canvas, actions) {
   }
 
   function invalidate() {
-    if (disposed) return;
+    if (disposed) {
+      return;
+    }
     dirty = true;
-    if (!request) request = requestAnimationFrame(tick);
+    if (!request) {
+      request = requestAnimationFrame(tick);
+    }
   }
 
   function tick(time) {
     request = 0;
-    if (disposed || !scene) return;
+    if (disposed || !scene) {
+      return;
+    }
     const elapsed = lastTime ? Math.min(time - lastTime, 50) : 0;
     lastTime = time;
     if (keys.size) {
@@ -175,12 +199,15 @@ export function createMapRenderer(canvas, actions) {
       const start = performance.now();
       draw(frame, Math.max(0, time - epoch));
       performance.measure('mapedit:draw', { start, end: performance.now() });
-      if (performance.getEntriesByName('mapedit:draw').length > 500)
+      if (performance.getEntriesByName('mapedit:draw').length > 500) {
         performance.clearMeasures('mapedit:draw');
+      }
       lastFrame = frame;
       dirty = false;
     }
-    if (animated || keys.size || pulsing) request = requestAnimationFrame(tick);
+    if (animated || keys.size || pulsing) {
+      request = requestAnimationFrame(tick);
+    }
   }
 
   function draw(frame, elapsed) {
@@ -201,35 +228,40 @@ export function createMapRenderer(canvas, actions) {
             screenX + 32 * camera.zoom < 0 ||
             screenY - spriteOffset * camera.zoom > height ||
             screenY + 40 * camera.zoom < 0
-          )
+          ) {
             continue;
+          }
           const offset = ((z * map.height + y) * map.width + x) * 4;
           const references = map.tiles.subarray(offset, offset + 4);
           const selected =
             selection?.x === x && selection?.y === y && selection?.z === z;
           drawPart(references[0], point, frame);
-          if (selected)
+          if (selected) {
             drawTileSelector(context, point, {
               front: false,
               elapsed,
               animate: !reducedMotion.matches,
             });
+          }
           drawPart(references[1], point, frame);
           drawPart(references[2], point, frame, references[1] !== 0);
           drawPart(references[3], point, frame);
-          if (selected)
+          if (selected) {
             drawTileSelector(context, point, {
               front: true,
               elapsed,
               animate: !reducedMotion.matches,
             });
+          }
         }
       }
     }
   }
 
   function drawPart(reference, point, frame, half = false) {
-    if (reference === 0) return;
+    if (reference === 0) {
+      return;
+    }
     const part = scene.map.parts[reference];
     const spriteIndex = part.frames[part.ufoDoor ? 0 : frame];
     const key = `${part.setIndex}:${spriteIndex}`;
@@ -287,7 +319,9 @@ export function createMapRenderer(canvas, actions) {
   }
 
   function beginPointer(event) {
-    if (!scene || (event.button !== 0 && event.button !== 1)) return;
+    if (!scene || (event.button !== 0 && event.button !== 1)) {
+      return;
+    }
     event.preventDefault();
     canvas.focus();
     const point = pointerPosition(event);
@@ -300,14 +334,19 @@ export function createMapRenderer(canvas, actions) {
       moved: false,
     };
     canvas.setPointerCapture(event.pointerId);
-    if (drag.pan) canvas.style.cursor = 'grabbing';
+    if (drag.pan) {
+      canvas.style.cursor = 'grabbing';
+    }
   }
 
   function movePointer(event) {
-    if (!drag) return;
+    if (!drag) {
+      return;
+    }
     const point = pointerPosition(event);
-    if (Math.hypot(point.x - drag.startX, point.y - drag.startY) > 4)
+    if (Math.hypot(point.x - drag.startX, point.y - drag.startY) > 4) {
       drag.moved = true;
+    }
     if (drag.pan) {
       fitted = false;
       camera.x += point.x - drag.x;
@@ -319,7 +358,9 @@ export function createMapRenderer(canvas, actions) {
   }
 
   function endPointer(event) {
-    if (!drag) return;
+    if (!drag) {
+      return;
+    }
     if (!drag.pan && !drag.moved && scene) {
       const point = pointerPosition(event);
       const tile = pickTile(
@@ -329,16 +370,21 @@ export function createMapRenderer(canvas, actions) {
         scene.activeLevel,
         scene.map,
       );
-      if (tile) actions.onSelect(tile);
+      if (tile) {
+        actions.onSelect(tile);
+      }
     }
     drag = null;
-    if (canvas.hasPointerCapture(event.pointerId))
+    if (canvas.hasPointerCapture(event.pointerId)) {
       canvas.releasePointerCapture(event.pointerId);
+    }
     canvas.style.cursor = space ? 'grab' : 'crosshair';
   }
 
   function handleKeyDown(event) {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
     const moves = {
       ArrowLeft: [-1, 0],
       ArrowRight: [1, 0],
@@ -351,8 +397,9 @@ export function createMapRenderer(canvas, actions) {
     } else if (event.key === 'PageUp' || event.key === 'PageDown') {
       event.preventDefault();
       actions.onLevelChange(event.key === 'PageUp' ? 1 : -1);
-    } else if (event.key === 'Escape') actions.onSelect(null);
-    else if (event.key === '+' || event.key === '=') {
+    } else if (event.key === 'Escape') {
+      actions.onSelect(null);
+    } else if (event.key === '+' || event.key === '=') {
       event.preventDefault();
       zoomAt(1, width / 2, height / 2);
     } else if (event.key === '-') {
@@ -367,7 +414,9 @@ export function createMapRenderer(canvas, actions) {
       canvas.style.cursor = 'grab';
     } else if (['w', 'a', 's', 'd'].includes(event.key.toLowerCase())) {
       event.preventDefault();
-      if (!keys.size) lastTime = performance.now();
+      if (!keys.size) {
+        lastTime = performance.now();
+      }
       keys.add(event.key.toLowerCase());
       invalidate();
     }

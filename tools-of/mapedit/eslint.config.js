@@ -142,4 +142,8 @@ export default [
   },
   restrictServerLayers(['src/server/webapi/*.test.js'], 2),
   prettier,
+  {
+    files: ['**/*.{js,jsx}'],
+    rules: { curly: ['error', 'all'] },
+  },
 ];

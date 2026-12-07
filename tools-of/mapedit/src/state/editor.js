@@ -18,7 +18,9 @@ export function createEditorStore(editor) {
     selection: null,
     cameraCommand: null,
     loadCatalog() {
-      if (pendingCatalog) return pendingCatalog;
+      if (pendingCatalog) {
+        return pendingCatalog;
+      }
       set({ catalogStatus: 'loading', catalogError: null });
       pendingCatalog = editor
         .listFragments()
@@ -46,15 +48,20 @@ export function createEditorStore(editor) {
       });
       try {
         const { map, assets } = await editor.loadFragment(id);
-        if (request === latestLoad) set({ map, assets, loading: false });
+        if (request === latestLoad) {
+          set({ map, assets, loading: false });
+        }
       } catch (error) {
-        if (request === latestLoad)
+        if (request === latestLoad) {
           set({ error: error.message, loading: false });
+        }
       }
     },
     changeLevel(delta) {
       const { map, activeLevel, selection } = get();
-      if (!map) return;
+      if (!map) {
+        return;
+      }
       const level = Math.min(map.levels - 1, Math.max(0, activeLevel + delta));
       set({
         activeLevel: level,
@@ -73,7 +80,9 @@ export function createEditorStore(editor) {
     },
     moveSelection(dx, dy) {
       const { map, selection, activeLevel } = get();
-      if (!map) return;
+      if (!map) {
+        return;
+      }
       const x = Math.max(
         0,
         Math.min(

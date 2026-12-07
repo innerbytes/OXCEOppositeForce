@@ -15,7 +15,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+  for (const cleanup of cleanups.splice(0).reverse()) {
+    await cleanup();
+  }
 });
 
 it('Api_SyntheticInstallation_LoadsDomainThroughRealHttpAndListsUnmappedFiles', async () => {

@@ -34,7 +34,9 @@ export function MapCanvas() {
     renderer.current?.update({ map, assets, activeLevel, selection });
   }, [map, assets, activeLevel, selection]);
   useEffect(() => {
-    if (cameraCommand) renderer.current?.command(cameraCommand.type);
+    if (cameraCommand) {
+      renderer.current?.command(cameraCommand.type);
+    }
   }, [cameraCommand]);
 
   return (

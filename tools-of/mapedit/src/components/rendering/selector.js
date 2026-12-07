@@ -63,7 +63,9 @@ export function drawTileSelector(
   context.beginPath();
   for (const path of front ? frontPaths : backPaths) {
     context.moveTo(...path[0]);
-    for (const vertex of path.slice(1)) context.lineTo(...vertex);
+    for (const vertex of path.slice(1)) {
+      context.lineTo(...vertex);
+    }
   }
   context.stroke();
   context.restore();

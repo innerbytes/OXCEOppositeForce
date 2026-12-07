@@ -2,13 +2,17 @@ export function createBinaryFixture() {
   const floor = new Uint8Array(1280);
   for (let y = 24; y < 40; y++) {
     for (let x = 0; x < 32; x++) {
-      if (Math.abs(x - 15.5) / 16 + Math.abs(y - 31.5) / 8 <= 1)
+      if (Math.abs(x - 15.5) / 16 + Math.abs(y - 31.5) / 8 <= 1) {
         floor[y * 32 + x] = 1;
+      }
     }
   }
   const object = new Uint8Array(1280);
-  for (let y = 10; y < 30; y++)
-    for (let x = 10; x < 22; x++) object[y * 32 + x] = 2;
+  for (let y = 10; y < 30; y++) {
+    for (let x = 10; x < 22; x++) {
+      object[y * 32 + x] = 2;
+    }
+  }
   const alternate = object.map((pixel) => (pixel ? 3 : 0));
   const blankSet = encodeSprites([new Uint8Array(1280), floor]);
   const terrainSet = encodeSprites([floor, object, alternate]);

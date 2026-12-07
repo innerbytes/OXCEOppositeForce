@@ -16,7 +16,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  for (const callback of cleanups.splice(0).reverse()) await callback();
+  for (const callback of cleanups.splice(0).reverse()) {
+    await callback();
+  }
 });
 
 it('GameDataService_InstalledFragment_ReturnsGameCatalogAndManifest', async () => {
@@ -78,7 +80,9 @@ it('GameDataService_UnavailableFragments_ReportsBusinessReasonsWithoutHttpStatus
     { code: 'FRAGMENT_UNAVAILABLE', fragmentStatus: 'malformed-map' },
     { code: 'FRAGMENT_NOT_FOUND' },
   ]);
-  for (const failure of failures) expect(failure).not.toHaveProperty('status');
+  for (const failure of failures) {
+    expect(failure).not.toHaveProperty('status');
+  }
 });
 
 it('GameDataService_ConfigurationChange_KeepsStartupSnapshot', async () => {

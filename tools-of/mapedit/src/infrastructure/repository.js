@@ -26,7 +26,9 @@ export function createHttpRepository({
   return {
     async listFragments() {
       const game = await json('/game');
-      if (game.status !== 'ready') throw new Error(game.message);
+      if (game.status !== 'ready') {
+        throw new Error(game.message);
+      }
       const catalog = await json('/game/catalog');
       return { game, fragments: catalog.fragments };
     },

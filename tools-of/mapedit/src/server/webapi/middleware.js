@@ -27,7 +27,9 @@ export function handlePageNotFound(_request, response) {
 }
 
 export function handleApiError(error, _request, response, next) {
-  if (response.headersSent) return next(error);
+  if (response.headersSent) {
+    return next(error);
+  }
   const knownCode = Object.hasOwn(errorStatuses, error.code);
   const status =
     error.code === 'FRAGMENT_UNAVAILABLE'
@@ -35,7 +37,9 @@ export function handleApiError(error, _request, response, next) {
         ? 409
         : 422
       : (knownCode ? errorStatuses[error.code] : error.status) || 500;
-  if (status === 500) console.error(error);
+  if (status === 500) {
+    console.error(error);
+  }
   response.status(status).json({
     error: {
       code:

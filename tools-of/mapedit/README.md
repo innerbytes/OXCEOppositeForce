@@ -41,6 +41,7 @@ Only one UFO installation is shown. Every installed MAP file appears; files with
 
 ```sh
 pnpm lint
+pnpm lint:fix
 pnpm prettier
 pnpm format:check
 pnpm test

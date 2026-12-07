@@ -82,7 +82,9 @@ it('Renderer_DifferentRefreshRates_UsesSameElapsedTimeAnimationPhase', () => {
   first.renderer.dispose();
   const second = setupRenderer();
   second.renderer.update(scene);
-  for (let time = 0; time <= 100; time += 10) advance(time);
+  for (let time = 0; time <= 100; time += 10) {
+    advance(time);
+  }
   const fast = second.canvas.toDataURL();
   // Assert
   expect(fast).toBe(slow);
@@ -202,7 +204,9 @@ it.each([
     scene.map.levels = 5;
     scene.map.parts[3].yOffset = 200;
     scene.map.tiles = new Uint8Array(20 * 20 * 5 * 4);
-    for (let tile = 0; tile < 400; tile++) scene.map.tiles[tile * 4] = 2;
+    for (let tile = 0; tile < 400; tile++) {
+      scene.map.tiles[tile * 4] = 2;
+    }
     scene.assets.terrainSets[0].sprites[0] = new Uint8Array(1280).fill(1);
     // Act
     renderer.update(scene);
@@ -301,13 +305,19 @@ function createActions() {
 
 function createScene() {
   const floor = new Uint8Array(1280);
-  for (let y = 24; y < 40; y++)
-    for (let x = 0; x < 32; x++)
-      if (Math.abs(x - 15.5) / 16 + Math.abs(y - 31.5) / 8 <= 1)
+  for (let y = 24; y < 40; y++) {
+    for (let x = 0; x < 32; x++) {
+      if (Math.abs(x - 15.5) / 16 + Math.abs(y - 31.5) / 8 <= 1) {
         floor[y * 32 + x] = 1;
+      }
+    }
+  }
   const object = new Uint8Array(1280);
-  for (let y = 10; y < 32; y++)
-    for (let x = 8; x < 24; x++) object[y * 32 + x] = 2;
+  for (let y = 10; y < 32; y++) {
+    for (let x = 8; x < 24; x++) {
+      object[y * 32 + x] = 2;
+    }
+  }
   const palette = new Uint8Array(1024);
   palette.set([0, 0, 255, 255, 0, 255, 0, 255, 255, 0, 0, 255], 4);
   const record = {
@@ -343,8 +353,11 @@ function countOpaque(canvas) {
     .getContext('2d')
     .getImageData(0, 0, canvas.width, canvas.height).data;
   let count = 0;
-  for (let index = 3; index < pixels.length; index += 4)
-    if (pixels[index]) count++;
+  for (let index = 3; index < pixels.length; index += 4) {
+    if (pixels[index]) {
+      count++;
+    }
+  }
   return count;
 }
 
@@ -353,14 +366,16 @@ function countColor(canvas, red, green, blue) {
     .getContext('2d')
     .getImageData(0, 0, canvas.width, canvas.height).data;
   let count = 0;
-  for (let index = 0; index < pixels.length; index += 4)
+  for (let index = 0; index < pixels.length; index += 4) {
     if (
       pixels[index] === red &&
       pixels[index + 1] === green &&
       pixels[index + 2] === blue &&
       pixels[index + 3]
-    )
+    ) {
       count++;
+    }
+  }
   return count;
 }
 
@@ -374,7 +389,9 @@ function getPaintedBounds(canvas) {
   let bottom = 0;
   for (let y = 0; y < canvas.height; y++) {
     for (let x = 0; x < canvas.width; x++) {
-      if (!pixels[(y * canvas.width + x) * 4 + 3]) continue;
+      if (!pixels[(y * canvas.width + x) * 4 + 3]) {
+        continue;
+      }
       left = Math.min(left, x);
       top = Math.min(top, y);
       right = Math.max(right, x + 1);

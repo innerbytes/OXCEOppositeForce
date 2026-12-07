@@ -23,8 +23,9 @@ export function createEditor(repository) {
         !map ||
         !coordinates ||
         !getTileParts(map, coordinates.x, coordinates.y, coordinates.z)
-      )
+      ) {
         return null;
+      }
       return { ...coordinates };
     },
   };

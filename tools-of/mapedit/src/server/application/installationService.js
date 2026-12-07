@@ -17,8 +17,9 @@ export async function discoverInstallation(configurationFile) {
   };
   try {
     const configuration = parse(await readFile(configurationFile, 'utf8'));
-    if (typeof configuration?.XCOM !== 'string' || !configuration.XCOM.trim())
+    if (typeof configuration?.XCOM !== 'string' || !configuration.XCOM.trim()) {
       throw new Error('Set XCOM to your game directory in paths.yml.');
+    }
     result.root = await realpath(
       path.resolve(path.dirname(configurationFile), configuration.XCOM),
     );
@@ -28,23 +29,30 @@ export async function discoverInstallation(configurationFile) {
       if (
         !['MAPS', 'TERRAIN', 'GEODATA', 'UFOGRAPH'].includes(directory) ||
         !folder.isDirectory()
-      )
+      ) {
         continue;
+      }
       for (const file of await readdir(path.join(result.root, folder.name), {
         withFileTypes: true,
       })) {
-        if (!file.isFile()) continue;
+        if (!file.isFile()) {
+          continue;
+        }
         const relative = `${directory}/${file.name.toUpperCase()}`;
         if (
           !/\.(MAP|MCD|PCK|TAB)$/.test(relative) &&
           relative !== 'GEODATA/PALETTES.DAT'
-        )
+        ) {
           continue;
+        }
         const filename = path.join(result.root, folder.name, file.name);
         const resolved = await realpath(filename);
-        if (!isInside(result.root, resolved)) continue;
-        if (result.files.has(relative))
+        if (!isInside(result.root, resolved)) {
+          continue;
+        }
+        if (result.files.has(relative)) {
           throw new Error(`Ambiguous game filename: ${relative}.`);
+        }
         const id = Buffer.from(relative).toString('base64url');
         const asset = { id, filename: resolved };
         result.files.set(relative, asset);

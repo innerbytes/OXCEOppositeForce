@@ -15,7 +15,9 @@ export function getVisibleMapBounds({ map, assets, activeLevel, selection }) {
         const point = projectTile(x, y, z);
         const offset = ((z * map.height + y) * map.width + x) * 4;
         for (const reference of map.tiles.subarray(offset, offset + 4)) {
-          if (!reference) continue;
+          if (!reference) {
+            continue;
+          }
           const part = map.parts[reference];
           const frames = part.ufoDoor ? [part.frames[0]] : part.frames;
           for (const frame of new Set(frames)) {
@@ -40,10 +42,16 @@ export function getVisibleMapBounds({ map, assets, activeLevel, selection }) {
   return bounds;
 
   function include(pixels, x, y) {
-    if (!pixels) return;
-    if (!cached.has(pixels)) cached.set(pixels, getSpriteBounds(pixels));
+    if (!pixels) {
+      return;
+    }
+    if (!cached.has(pixels)) {
+      cached.set(pixels, getSpriteBounds(pixels));
+    }
     const sprite = cached.get(pixels);
-    if (!sprite) return;
+    if (!sprite) {
+      return;
+    }
     bounds.left = Math.min(bounds.left, x + sprite.left);
     bounds.right = Math.max(bounds.right, x + sprite.right);
     bounds.top = Math.min(bounds.top, y + sprite.top);
@@ -57,7 +65,9 @@ function getSpriteBounds(pixels) {
   let top = 40;
   let bottom = 0;
   for (let index = 0; index < pixels.length; index++) {
-    if (!pixels[index]) continue;
+    if (!pixels[index]) {
+      continue;
+    }
     const x = index % 32;
     const y = Math.floor(index / 32);
     left = Math.min(left, x);

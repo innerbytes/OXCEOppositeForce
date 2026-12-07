@@ -12,4 +12,6 @@ const root = createRoot(document.getElementById('root'));
 root.render(createElement(StrictMode, null, createElement(App, { store })));
 store.getState().loadCatalog();
 
-if (import.meta.hot) import.meta.hot.dispose(() => root.unmount());
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => root.unmount());
+}

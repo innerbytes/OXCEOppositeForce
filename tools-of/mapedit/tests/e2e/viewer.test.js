@@ -33,8 +33,12 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await browser?.close();
-  if (server) await new Promise((resolve) => server.close(resolve));
-  if (temporary) await rm(temporary, { recursive: true, force: true });
+  if (server) {
+    await new Promise((resolve) => server.close(resolve));
+  }
+  if (temporary) {
+    await rm(temporary, { recursive: true, force: true });
+  }
 });
 
 it('Viewer_BuiltApplication_LoadsRealApiRendersAndSupportsKeyboard', async () => {

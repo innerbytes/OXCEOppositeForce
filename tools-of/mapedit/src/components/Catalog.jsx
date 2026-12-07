@@ -27,12 +27,16 @@ export function Catalog() {
         !`${fragment.name} ${fragment.group} ${fragment.category}`
           .toLowerCase()
           .includes(filter)
-      )
+      ) {
         continue;
-      if (!result.has(fragment.group)) result.set(fragment.group, new Map());
+      }
+      if (!result.has(fragment.group)) {
+        result.set(fragment.group, new Map());
+      }
       const categories = result.get(fragment.group);
-      if (!categories.has(fragment.category))
+      if (!categories.has(fragment.category)) {
         categories.set(fragment.category, []);
+      }
       categories.get(fragment.category).push(fragment);
     }
     return [...result.entries()];
@@ -40,12 +44,15 @@ export function Catalog() {
   const visibleKeys = new Set();
   for (const [group, categories] of groups) {
     visibleKeys.add(group);
-    if (!query && !expanded.has(group)) continue;
+    if (!query && !expanded.has(group)) {
+      continue;
+    }
     for (const [category, items] of categories) {
       const key = `${group}/${category}`;
       visibleKeys.add(key);
-      if (query || expanded.has(key))
+      if (query || expanded.has(key)) {
         items.forEach((item) => visibleKeys.add(item.id));
+      }
     }
   }
   const tabKey = visibleKeys.has(focusedKey) ? focusedKey : groups[0]?.[0];
@@ -59,34 +66,49 @@ export function Catalog() {
   function toggle(key) {
     setExpanded((previous) => {
       const next = new Set(previous);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
       return next;
     });
   }
 
   function handleKey(event) {
     const item = event.target.closest('[role="treeitem"]');
-    if (!item) return;
+    if (!item) {
+      return;
+    }
     const rows = [...tree.current.querySelectorAll('[role="treeitem"]')];
     const index = rows.indexOf(item);
     let destination;
-    if (event.key === 'ArrowDown')
+    if (event.key === 'ArrowDown') {
       destination = rows[Math.min(rows.length - 1, index + 1)];
-    else if (event.key === 'ArrowUp')
+    } else if (event.key === 'ArrowUp') {
       destination = rows[Math.max(0, index - 1)];
-    else if (event.key === 'Home') destination = rows[0];
-    else if (event.key === 'End') destination = rows.at(-1);
-    else if (event.key === 'ArrowRight' && item.hasAttribute('aria-expanded')) {
-      if (item.getAttribute('aria-expanded') === 'false')
+    } else if (event.key === 'Home') {
+      destination = rows[0];
+    } else if (event.key === 'End') {
+      destination = rows.at(-1);
+    } else if (
+      event.key === 'ArrowRight' &&
+      item.hasAttribute('aria-expanded')
+    ) {
+      if (item.getAttribute('aria-expanded') === 'false') {
         toggle(item.dataset.key);
-      else destination = rows[index + 1];
+      } else {
+        destination = rows[index + 1];
+      }
     } else if (event.key === 'ArrowLeft') {
-      if (item.getAttribute('aria-expanded') === 'true' && !query)
+      if (item.getAttribute('aria-expanded') === 'true' && !query) {
         toggle(item.dataset.key);
-      else destination = item.parentElement.closest('[role="treeitem"]');
-    } else if (event.key === 'Enter' || event.key === ' ') item.click();
-    else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey)
+      } else {
+        destination = item.parentElement.closest('[role="treeitem"]');
+      }
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      item.click();
+    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
       destination = [
         ...rows.slice(index + 1),
         ...rows.slice(0, index + 1),
@@ -96,7 +118,9 @@ export function Catalog() {
           .toLowerCase()
           .startsWith(event.key.toLowerCase()),
       );
-    else return;
+    } else {
+      return;
+    }
     event.preventDefault();
     destination?.focus();
   }

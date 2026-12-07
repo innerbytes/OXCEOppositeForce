@@ -41,7 +41,9 @@ export function createAssetsController(service) {
     response.type('application/octet-stream');
     response.set('Cache-Control', 'private, max-age=0, must-revalidate');
     response.sendFile(filename, (error) => {
-      if (error) next(error);
+      if (error) {
+        next(error);
+      }
     });
   }
 }

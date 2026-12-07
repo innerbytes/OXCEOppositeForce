@@ -24,8 +24,9 @@ it.each([1.5, 4, 8])('Selector_Zoom%s_RasterizesSmoothVectorEdges', (zoom) => {
   // Arrange
   const { canvas, context } = createCanvas(zoom);
   // Act
-  for (const front of [false, true])
+  for (const front of [false, true]) {
     drawTileSelector(context, { x: 0, y: 0 }, { front, elapsed: 0 });
+  }
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
   // Assert
   expect(

@@ -20,15 +20,18 @@ export function listFragments() {
 export function getFragment(id) {
   requireInstallation();
   const fragment = catalog.find((item) => item.id === id);
-  if (!fragment)
+  if (!fragment) {
     throw createError(
       'FRAGMENT_NOT_FOUND',
       'This fragment is not in the configured installation.',
     );
-  if (fragment.status !== 'available')
+  }
+  if (fragment.status !== 'available') {
     throw createError('FRAGMENT_UNAVAILABLE', fragment.message, {
       fragmentStatus: fragment.status,
     });
+  }
+
   const asset = (relative) => installation.files.get(relative.toUpperCase()).id;
   return {
     id: fragment.id,
@@ -45,8 +48,9 @@ export function getFragment(id) {
 }
 
 function requireInstallation() {
-  if (installation.game.status !== 'ready')
+  if (installation.game.status !== 'ready') {
     throw createError('INSTALLATION_UNAVAILABLE', installation.game.message);
+  }
 }
 
 function createError(code, message, details = {}) {

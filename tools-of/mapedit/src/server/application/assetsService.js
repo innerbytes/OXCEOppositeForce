@@ -12,19 +12,23 @@ export function initialize(snapshot) {
 export async function getAsset(id) {
   requireInstallation();
   const asset = installation.assets.get(id);
-  if (!asset) throw createError('ASSET_NOT_FOUND', 'Unknown game asset.');
+  if (!asset) {
+    throw createError('ASSET_NOT_FOUND', 'Unknown game asset.');
+  }
   const filename = await realpath(asset.filename);
-  if (!isInside(installation.root, filename))
+  if (!isInside(installation.root, filename)) {
     throw createError(
       'ASSET_FORBIDDEN',
       'The asset is outside the configured game directory.',
     );
+  }
   return { filename };
 }
 
 function requireInstallation() {
-  if (installation.game.status !== 'ready')
+  if (installation.game.status !== 'ready') {
     throw createError('INSTALLATION_UNAVAILABLE', installation.game.message);
+  }
 }
 
 function createError(code, message) {

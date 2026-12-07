@@ -4,7 +4,9 @@ import { startController } from '../../../tests/fixtures/server.js';
 
 const cleanups = [];
 afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+  for (const cleanup of cleanups.splice(0).reverse()) {
+    await cleanup();
+  }
 });
 
 it('GameController_GetRoot_DelegatesAndReturnsServiceData', async () => {

@@ -3,7 +3,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export async function buildCatalog(installation) {
-  if (installation.game.status !== 'ready') return [];
+  if (installation.game.status !== 'ready') {
+    return [];
+  }
 
   const definitions = JSON.parse(
     await readFile(
@@ -16,7 +18,9 @@ export async function buildCatalog(installation) {
   );
   const fragments = [];
   for (const [relative, asset] of installation.files) {
-    if (!relative.startsWith('MAPS/') || !relative.endsWith('.MAP')) continue;
+    if (!relative.startsWith('MAPS/') || !relative.endsWith('.MAP')) {
+      continue;
+    }
     const id = path.basename(relative, '.MAP');
     const definition = known.get(id);
     const fragment = {
@@ -38,8 +42,9 @@ export async function buildCatalog(installation) {
         !height ||
         !levels ||
         bytes.length !== 3 + width * height * levels * 4
-      )
+      ) {
         throw new Error('The MAP header or file length is invalid.');
+      }
       fragment.dimensions = { width, height, levels };
       if (definition) {
         const required = [

@@ -15,7 +15,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  for (const callback of cleanups.splice(0).reverse()) await callback();
+  for (const callback of cleanups.splice(0).reverse()) {
+    await callback();
+  }
 });
 
 it('AssetsService_RegisteredAsset_ResolvesOriginalBinaryFile', async () => {
@@ -51,13 +53,16 @@ it.each(['configuration-error', 'unsupported'])(
   async (status) => {
     // Arrange
     const fixture = createBinaryFixture();
-    if (status === 'unsupported')
+    if (status === 'unsupported') {
       fixture.files.set('GEODATA/PALETTES.DAT', new Uint8Array(2322));
+    }
     const { configurationFile } = await createInstallation(
       cleanup,
       fixture.files,
     );
-    if (status === 'configuration-error') await rm(configurationFile);
+    if (status === 'configuration-error') {
+      await rm(configurationFile);
+    }
     const installation = await discoverInstallation(configurationFile);
     service.initialize(installation);
     // Act

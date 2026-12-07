@@ -42,7 +42,9 @@ try {
       2,
     ),
   );
-  if (failures.length || !available.length) process.exitCode = 1;
+  if (failures.length || !available.length) {
+    process.exitCode = 1;
+  }
 } finally {
   await new Promise((resolve) => server.close(resolve));
 }
