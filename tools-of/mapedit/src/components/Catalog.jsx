@@ -4,14 +4,17 @@ import { Icon } from './Icon.jsx';
 import styles from './Editor.module.scss';
 
 export function Catalog() {
-  const fragments = useEditor((state) => state.fragments);
+  const catalog = useEditor((state) => state.fragments);
+  const fragments = useMemo(
+    () => catalog.filter((fragment) => fragment.category !== 'Uncatalogued'),
+    [catalog],
+  );
   const activeId = useEditor((state) => state.activeFragmentId);
   const openFragment = useEditor((state) => state.openFragment);
   const status = useEditor((state) => state.catalogStatus);
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState(
-    () =>
-      new Set(['Landscapes', 'Ships', 'Other files', 'Landscapes/Alien base']),
+    () => new Set(['Landscapes', 'Ships', 'Landscapes/Alien base']),
   );
   const [focusedKey, setFocusedKey] = useState('Landscapes');
   const tree = useRef(null);

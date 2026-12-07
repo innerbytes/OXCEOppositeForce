@@ -70,13 +70,21 @@ it('Editor_KeyboardCatalogAndViewport_LoadsSelectsChangesFloorsAndClears', async
   expect(canvas.element().getAttribute('aria-label')).toContain('level 2 of 2');
 });
 
-it('Editor_SearchAndUnmappedFragment_ReportsPreviewStatus', async () => {
+it('Editor_SearchAndUnavailableFragment_HidesUncataloguedAndReportsPreviewStatus', async () => {
   // Arrange
   const store = createEditorStore(
     createEditor({
       listFragments: async () => ({
         game: { id: 'ufo' },
         fragments: [
+          {
+            id: 'TEST',
+            name: 'TEST',
+            group: 'Landscapes',
+            category: 'Alien base',
+            status: 'missing-assets',
+            message: 'Missing terrain assets.',
+          },
           {
             id: 'UNKNOWN',
             name: 'UNKNOWN',
@@ -88,7 +96,7 @@ it('Editor_SearchAndUnmappedFragment_ReportsPreviewStatus', async () => {
         ],
       }),
       loadFragment: async () => {
-        throw new Error('No terrain mapping.');
+        throw new Error('Missing terrain assets.');
       },
     }),
   );
@@ -100,17 +108,26 @@ it('Editor_SearchAndUnmappedFragment_ReportsPreviewStatus', async () => {
     await store.getState().loadCatalog();
   });
   // Act
+  const sidebarText = container.querySelector('aside').textContent;
   await act(async () => {
     await page
       .getByRole('searchbox', { name: 'Search fragments' })
       .fill('UNKNOWN');
   });
+  const searchText = container.textContent;
   await act(async () => {
-    await page.getByRole('treeitem', { name: 'UNKNOWN', exact: true }).click();
+    await page
+      .getByRole('searchbox', { name: 'Search fragments' })
+      .fill('TEST');
+    await page.getByRole('treeitem', { name: 'TEST', exact: true }).click();
   });
   // Assert
+  expect(sidebarText).not.toContain('Other files');
+  expect(sidebarText).not.toContain('Uncatalogued');
+  expect(sidebarText).toContain('Fragments1');
+  expect(searchText).toContain('No fragments match “UNKNOWN”.');
   await expect
     .poll(() => page.getByRole('alert').element().textContent)
-    .toBe('No terrain mapping.');
+    .toBe('Missing terrain assets.');
   expect(store.getState().map).toBeNull();
 });
