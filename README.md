@@ -49,5 +49,9 @@ Windows builds still need work: add Windows support to the build helper and eith
 
 ## References
 
+OpenXcom.Tools code is used as reference to create map editor features and utilities for this project.
+OpenXcom Extended MORE is used as inspiration for some of the added features and improvements in this project.
+
 - [OpenXcom Extended (OXCE)](https://github.com/MeridianOXC/OpenXcom)
 - [OpenXcom Extended More (OXCEM)](https://github.com/SCPRUdev/OXCEM)
+- [OpenXcom.Tools](https://github.com/kevL/OpenXCOM.Tools)
