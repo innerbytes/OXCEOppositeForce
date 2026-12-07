@@ -10,12 +10,8 @@ export function createBinaryFixture() {
   for (let y = 10; y < 30; y++)
     for (let x = 10; x < 22; x++) object[y * 32 + x] = 2;
   const alternate = object.map((pixel) => (pixel ? 3 : 0));
-  const cursor = Array.from({ length: 4 }, () => new Uint8Array(1280));
-  cursor[0][15 * 32 + 10] = 3;
-  cursor[3][30 * 32 + 20] = 3;
   const blankSet = encodeSprites([new Uint8Array(1280), floor]);
   const terrainSet = encodeSprites([floor, object, alternate]);
-  const cursorSet = encodeSprites(cursor);
   const blankMcd = new Uint8Array(124);
   blankMcd.fill(1, 62, 70);
   const terrainMcd = new Uint8Array(124);
@@ -34,8 +30,6 @@ export function createBinaryFixture() {
     ['TERRAIN/UFO1.PCK', terrainSet.pck],
     ['TERRAIN/UFO1.TAB', terrainSet.tab],
     ['GEODATA/PALETTES.DAT', palette],
-    ['UFOGRAPH/CURSOR.PCK', cursorSet.pck],
-    ['UFOGRAPH/CURSOR.TAB', cursorSet.tab],
   ]);
   return { files };
 }
@@ -71,7 +65,6 @@ export function createDecodedFixture() {
       },
     ],
     palette: new Uint8Array(1024),
-    cursor: Array.from({ length: 4 }, () => pixels),
   };
 }
 

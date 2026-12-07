@@ -1,4 +1,6 @@
 import { pickTile, projectTile } from './projection.js';
+import { getVisibleMapBounds } from './bounds.js';
+import { drawTileSelector } from './selector.js';
 
 /** Owns graphics resources and input listeners. Scene data is read-only. */
 export function createMapRenderer(canvas, actions) {
@@ -7,6 +9,7 @@ export function createMapRenderer(canvas, actions) {
   const events = new AbortController();
   const sprites = new Map();
   const keys = new Set();
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const camera = { x: 0, y: 0, zoom: 2 };
   let scene = null;
   let width = 0;
@@ -22,6 +25,7 @@ export function createMapRenderer(canvas, actions) {
   let epoch = performance.now();
   let drag = null;
   let space = false;
+  let fitted = true;
   const listen = (target, type, handler, options = {}) =>
     target.addEventListener(type, handler, {
       ...options,
@@ -58,11 +62,13 @@ export function createMapRenderer(canvas, actions) {
   listen(canvas, 'blur', clearInput);
   listen(window, 'blur', clearInput);
   listen(window, 'resize', resize);
+  listen(reducedMotion, 'change', invalidate);
 
   return {
     update(nextScene) {
       if (disposed) return;
       const changedMap = nextScene.map !== scene?.map;
+      const changedLevel = nextScene.activeLevel !== scene?.activeLevel;
       scene = nextScene;
       if (changedMap) {
         releaseSprites();
@@ -77,7 +83,7 @@ export function createMapRenderer(canvas, actions) {
             part.frames.some((frame) => frame !== part.frames[0]),
         );
         fit();
-      }
+      } else if (fitted && changedLevel) fit();
       invalidate();
     },
     command(type) {
@@ -109,23 +115,18 @@ export function createMapRenderer(canvas, actions) {
     canvas.height = Math.round(height * pixelRatio);
     camera.x += (width - previousWidth) / 2;
     camera.y += (height - previousHeight) / 2;
+    if (fitted && scene) fit();
     invalidate();
   }
 
   function fit() {
     if (!scene || !width || !height) return;
-    const { map } = scene;
-    const left = -(map.height - 1) * 16;
-    const right = (map.width - 1) * 16 + 32;
-    const top = -(map.levels - 1) * 24 - spriteOffset;
-    const bottom = (map.width + map.height - 2) * 8 + 40;
-    const scale = Math.min(
-      (width - 100) / (right - left),
-      (height - 100) / (bottom - top),
-      4,
+    const { left, right, top, bottom } = getVisibleMapBounds(scene);
+    camera.zoom = Math.min(
+      Math.max(1, width - fitPadding * 2) / (right - left),
+      Math.max(1, height - fitPadding * 2) / (bottom - top),
     );
-    camera.zoom =
-      zoomLevels.filter((zoom) => zoom <= scale).at(-1) || zoomLevels[0];
+    fitted = true;
     camera.x = Math.round((width - (right + left) * camera.zoom) / 2);
     camera.y = Math.round((height - (bottom + top) * camera.zoom) / 2);
     actions.onZoom?.(camera.zoom);
@@ -133,11 +134,13 @@ export function createMapRenderer(canvas, actions) {
   }
 
   function zoomAt(direction, x, y) {
-    const current = zoomLevels.indexOf(camera.zoom);
     const zoom =
-      zoomLevels[
-        Math.min(zoomLevels.length - 1, Math.max(0, current + direction))
-      ];
+      direction > 0
+        ? (zoomLevels.find((level) => level > camera.zoom + 0.000001) ??
+          camera.zoom * 2)
+        : (zoomLevels.findLast((level) => level < camera.zoom - 0.000001) ??
+          camera.zoom / 2);
+    fitted = false;
     camera.x = x - ((x - camera.x) * zoom) / camera.zoom;
     camera.y = y - ((y - camera.y) * zoom) / camera.zoom;
     camera.zoom = zoom;
@@ -157,25 +160,27 @@ export function createMapRenderer(canvas, actions) {
     const elapsed = lastTime ? Math.min(time - lastTime, 50) : 0;
     lastTime = time;
     if (keys.size) {
+      fitted = false;
       const distance = (elapsed / 1000) * 500;
       camera.x += (Number(keys.has('a')) - Number(keys.has('d'))) * distance;
       camera.y += (Number(keys.has('w')) - Number(keys.has('s'))) * distance;
       dirty = true;
     }
     const frame = Math.floor(Math.max(0, time - epoch) / 100) % 8;
-    if (dirty || (animated && frame !== lastFrame)) {
+    const pulsing = Boolean(scene.selection) && !reducedMotion.matches;
+    if (dirty || (animated && frame !== lastFrame) || pulsing) {
       const start = performance.now();
-      draw(frame);
+      draw(frame, Math.max(0, time - epoch));
       performance.measure('mapedit:draw', { start, end: performance.now() });
       if (performance.getEntriesByName('mapedit:draw').length > 500)
         performance.clearMeasures('mapedit:draw');
       lastFrame = frame;
       dirty = false;
     }
-    if (animated || keys.size) request = requestAnimationFrame(tick);
+    if (animated || keys.size || pulsing) request = requestAnimationFrame(tick);
   }
 
-  function draw(frame) {
+  function draw(frame, elapsed) {
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     context.clearRect(0, 0, width, height);
     context.imageSmoothingEnabled = false;
@@ -200,11 +205,21 @@ export function createMapRenderer(canvas, actions) {
           const selected =
             selection?.x === x && selection?.y === y && selection?.z === z;
           drawPart(references[0], point, frame);
-          if (selected) drawCursor(0, point);
+          if (selected)
+            drawTileSelector(context, point, {
+              front: false,
+              elapsed,
+              animate: !reducedMotion.matches,
+            });
           drawPart(references[1], point, frame);
           drawPart(references[2], point, frame, references[1] !== 0);
           drawPart(references[3], point, frame);
-          if (selected) drawCursor(3, point);
+          if (selected)
+            drawTileSelector(context, point, {
+              front: true,
+              elapsed,
+              animate: !reducedMotion.matches,
+            });
         }
       }
     }
@@ -231,12 +246,6 @@ export function createMapRenderer(canvas, actions) {
       32 - sourceX,
       40,
     );
-  }
-
-  function drawCursor(index, point) {
-    const pixels = scene.assets.cursor[index];
-    if (pixels)
-      context.drawImage(getSprite(`cursor:${index}`, pixels), point.x, point.y);
   }
 
   function getSprite(key, pixels) {
@@ -297,6 +306,7 @@ export function createMapRenderer(canvas, actions) {
     if (Math.hypot(point.x - drag.startX, point.y - drag.startY) > 4)
       drag.moved = true;
     if (drag.pan) {
+      fitted = false;
       camera.x += point.x - drag.x;
       camera.y += point.y - drag.y;
       invalidate();
@@ -370,3 +380,4 @@ export function createMapRenderer(canvas, actions) {
 }
 
 const zoomLevels = [0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
+const fitPadding = 8;

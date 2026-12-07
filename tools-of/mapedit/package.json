@@ -8,7 +8,7 @@
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
-    "dev": "concurrently --kill-others --names api,web \"node --watch src/server/index.js\" \"vite --host 127.0.0.1\"",
+    "dev": "nodemon --quiet --signal SIGTERM --watch src/server --watch scripts/dev.js --ext js,json --exec node scripts/dev.js",
     "build": "vite build",
     "start": "node src/server/index.js",
     "lint": "eslint .",
@@ -32,12 +32,12 @@
     "@eslint/js": "^10.0.1",
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/browser-playwright": "^5.1.2",
-    "concurrently": "^10.0.7",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
+    "nodemon": "^3.1.14",
     "playwright": "^1.56.1",
     "prettier": "^3.6.2",
     "sass-embedded": "^1.93.3",

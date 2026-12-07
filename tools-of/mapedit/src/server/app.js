@@ -52,10 +52,6 @@ export async function createServerApp({
         tab: asset(`TERRAIN/${name}.TAB`),
       })),
       palette: asset('GEODATA/PALETTES.DAT'),
-      cursor: {
-        pck: asset('UFOGRAPH/CURSOR.PCK'),
-        tab: asset('UFOGRAPH/CURSOR.TAB'),
-      },
     });
   });
   app.get('/api/v1/assets/:id', async (request, response) => {
@@ -221,8 +217,6 @@ async function buildCatalog(installation) {
       if (definition) {
         const required = [
           'GEODATA/PALETTES.DAT',
-          'UFOGRAPH/CURSOR.PCK',
-          'UFOGRAPH/CURSOR.TAB',
           ...['BLANKS', ...definition.terrains].flatMap((name) =>
             ['MCD', 'PCK', 'TAB'].map(
               (extension) => `TERRAIN/${name}.${extension}`,

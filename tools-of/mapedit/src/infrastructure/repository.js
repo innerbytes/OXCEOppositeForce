@@ -32,19 +32,12 @@ export function createHttpRepository({
     },
     async loadFragment(id) {
       const manifest = await json(`/fragments/${encodeURIComponent(id)}`);
-      const [map, terrainSets, palette, cursor] = await Promise.all([
+      const [map, terrainSets, palette] = await Promise.all([
         bytes(manifest.map).then(decodeMap),
         Promise.all(manifest.terrainSets.map(terrain)),
         cached(`palette:${manifest.palette}`, async () =>
           decodeUfoPalette(await bytes(manifest.palette)),
         ),
-        cached(`cursor:${manifest.cursor.pck}`, async () => {
-          const [pck, tab] = await Promise.all([
-            bytes(manifest.cursor.pck),
-            bytes(manifest.cursor.tab),
-          ]);
-          return decodePck(pck, tab);
-        }),
       ]);
       return {
         id: manifest.id,
@@ -52,7 +45,6 @@ export function createHttpRepository({
         map,
         terrainSets,
         palette,
-        cursor,
       };
     },
   };

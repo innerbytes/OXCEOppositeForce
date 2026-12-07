@@ -15,7 +15,6 @@ export function createEditor(repository) {
             sprites: set.sprites,
           })),
           palette: decoded.palette,
-          cursor: decoded.cursor,
         },
       };
     },

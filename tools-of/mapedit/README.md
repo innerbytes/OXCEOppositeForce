@@ -17,7 +17,7 @@ Set `XCOM` in `paths.yml` to the game directory containing `MAPS`, `TERRAIN`, `G
 pnpm dev
 ```
 
-Open [localhost:5173](http://127.0.0.1:5173). Restart after changing `paths.yml`. The local API uses port 3001; `pnpm dev` starts both processes.
+Open the Local URL printed in the terminal (normally [localhost:5173](http://127.0.0.1:5173)). If that port is occupied, the dev server automatically tries the next port. The frontend and API share that URL, so multiple dev instances can run together. Set `MAPEDIT_DEV_PORT` to choose a starting port. Restart after changing `paths.yml`.
 
 For the built viewer, run `pnpm build`, then `pnpm start` and open [localhost:3001](http://127.0.0.1:3001). Set `MAPEDIT_PORT` to change the built viewer's port.
 

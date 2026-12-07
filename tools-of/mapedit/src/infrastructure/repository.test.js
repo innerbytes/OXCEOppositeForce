@@ -17,7 +17,6 @@ it('Repository_RepeatedFragmentLoads_DecodesDataAndReusesTerrainAssets', async (
     map: 'MAPS/UFO1A.MAP',
     terrainSets: sets,
     palette: 'GEODATA/PALETTES.DAT',
-    cursor: { pck: 'UFOGRAPH/CURSOR.PCK', tab: 'UFOGRAPH/CURSOR.TAB' },
   };
   const request = vi.fn(async (url) =>
     url.includes('/assets/')

@@ -16,23 +16,24 @@ it('Renderer_PanAndZoom_KeepsTilePickingInMapCoordinates', async () => {
   const { canvas, renderer, actions } = setupRenderer();
   renderer.update(createScene());
   await expect.poll(() => countOpaque(canvas)).toBeGreaterThan(0);
+  const centerY = 150 + 7 * actions.onZoom.mock.calls.at(-1)[0];
   // Act
-  await userEvent.click(canvas, { position: { x: 200, y: 198 } });
+  await userEvent.click(canvas, { position: { x: 200, y: centerY } });
   await userEvent.pointer([
-    { target: canvas, coords: { x: 200, y: 198 }, keys: '[MouseMiddle>]' },
-    { target: canvas, coords: { x: 240, y: 218 } },
+    { target: canvas, coords: { x: 200, y: centerY }, keys: '[MouseMiddle>]' },
+    { target: canvas, coords: { x: 240, y: centerY + 20 } },
     { keys: '[/MouseMiddle]' },
   ]);
-  await userEvent.click(canvas, { position: { x: 240, y: 218 } });
+  await userEvent.click(canvas, { position: { x: 240, y: centerY + 20 } });
   canvas.dispatchEvent(
     new WheelEvent('wheel', {
       clientX: canvas.getBoundingClientRect().left + 240,
-      clientY: canvas.getBoundingClientRect().top + 218,
+      clientY: canvas.getBoundingClientRect().top + centerY + 20,
       deltaY: 100,
       cancelable: true,
     }),
   );
-  await userEvent.click(canvas, { position: { x: 240, y: 218 } });
+  await userEvent.click(canvas, { position: { x: 240, y: centerY + 20 } });
   // Assert
   expect(actions.onSelect.mock.calls).toEqual(
     Array.from({ length: 3 }, () => [{ x: 0, y: 0, z: 0 }]),
@@ -45,14 +46,12 @@ it('Renderer_SelectionFrame_OccludesBackAndDrawsFrontOverObject', async () => {
   renderer.update({ ...createScene(), selection: { x: 0, y: 0, z: 0 } });
   // Act
   await expect.poll(() => countOpaque(canvas)).toBeGreaterThan(0);
-  const pixels = canvas
-    .getContext('2d')
-    .getImageData(0, 0, canvas.width, canvas.height).data;
-  let redPixels = 0;
-  for (let index = 0; index < pixels.length; index += 4)
-    if (pixels[index] === 255 && pixels[index + 1] === 0) redPixels++;
+  const hiddenBack = readMapPixel(canvas, 10, 29.5);
+  const visibleFront = readMapPixel(canvas, 16, 22);
   // Assert
-  expect(redPixels).toBe(16);
+  expect([...hiddenBack]).toEqual([0, 255, 0, 255]);
+  expect(visibleFront[0]).toBeGreaterThanOrEqual(252);
+  expect(visibleFront[2]).toBeGreaterThanOrEqual(120);
 });
 
 it('Renderer_DifferentRefreshRates_UsesSameElapsedTimeAnimationPhase', () => {
@@ -89,6 +88,42 @@ it('Renderer_DifferentRefreshRates_UsesSameElapsedTimeAnimationPhase', () => {
   expect(fast).toBe(slow);
 });
 
+it('Renderer_StaticMapSelection_PulsesByElapsedTimeAndStopsAfterClearing', () => {
+  // Arrange
+  const queue = new Map();
+  let sequence = 0;
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    queue.set(++sequence, callback);
+    return sequence;
+  });
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) =>
+    queue.delete(id),
+  );
+  const advance = (time) => {
+    const callbacks = [...queue.values()];
+    queue.clear();
+    callbacks.forEach((callback) => callback(time));
+  };
+  const { canvas, renderer } = setupRenderer();
+  const scene = { ...createScene(), selection: { x: 0, y: 0, z: 0 } };
+  renderer.update(scene);
+  // Act
+  advance(0);
+  const red = [...readMapPixel(canvas, 16, 22)];
+  advance(1000);
+  const white = [...readMapPixel(canvas, 16, 22)];
+  advance(2000);
+  const returned = [...readMapPixel(canvas, 16, 22)];
+  renderer.update({ ...scene, selection: null });
+  advance(2016);
+  // Assert
+  expect(red).toEqual([252, 120, 120, 255]);
+  expect(white).toEqual([255, 255, 255, 255]);
+  expect(returned).toEqual(red);
+  expect(queue.size).toBe(0);
+});
+
 it('Renderer_DisposeAndRecreate_ReleasesOldInputListeners', async () => {
   // Arrange
   const first = setupRenderer();
@@ -111,15 +146,21 @@ it('Renderer_LevelChange_RevealsUpperFloorAndRetainsGroundFloor', async () => {
   const { canvas, renderer } = setupRenderer();
   const scene = createScene();
   scene.map.levels = 2;
-  scene.map.tiles = new Uint8Array([2, 0, 0, 0, 2, 0, 0, 3]);
+  scene.assets.terrainSets[0].sprites.push(
+    scene.assets.terrainSets[0].sprites[0].map((pixel) => (pixel ? 3 : 0)),
+  );
+  scene.map.parts.push({ ...scene.map.parts[2], frames: Array(8).fill(3) });
+  scene.map.tiles = new Uint8Array([2, 0, 0, 0, 4, 0, 0, 3]);
   renderer.update(scene);
   await expect.poll(() => countOpaque(canvas)).toBeGreaterThan(0);
-  const groundBlue = countColor(canvas, 0, 0, 255);
+  const hiddenUpperFloor = countColor(canvas, 255, 0, 0);
   // Act
   renderer.update({ ...scene, activeLevel: 1 });
   await expect.poll(() => countColor(canvas, 0, 255, 0)).toBeGreaterThan(0);
   // Assert
-  expect(countColor(canvas, 0, 0, 255)).toBeGreaterThan(groundBlue);
+  expect(hiddenUpperFloor).toBe(0);
+  expect(countColor(canvas, 0, 0, 255)).toBeGreaterThan(0);
+  expect(countColor(canvas, 255, 0, 0)).toBeGreaterThan(0);
 });
 
 it('Renderer_IntersectingWalls_ClipsNorthWallToRightHalf', async () => {
@@ -139,9 +180,65 @@ it('Renderer_IntersectingWalls_ClipsNorthWallToRightHalf', async () => {
     ...scene,
     map: { ...scene.map, tiles: new Uint8Array([0, 0, 3, 0]) },
   });
-  await expect.poll(() => countColor(canvas, 255, 0, 0)).toBe(clipped * 2);
+  await expect
+    .poll(() => countColor(canvas, 255, 0, 0))
+    .toBeGreaterThan(clipped * 1.9);
   // Assert
   expect(visibleWestWall).toBeGreaterThan(0);
+  expect(countColor(canvas, 255, 0, 0) / clipped).toBeCloseTo(2, 1);
+});
+
+it.each([
+  { width: 1000, height: 800, axis: 'width' },
+  { width: 1000, height: 300, axis: 'height' },
+])(
+  'Renderer_InitialAndCommandFit_FillsViewportBy$axis',
+  async ({ width, height, axis }) => {
+    // Arrange
+    const { canvas, renderer, actions } = setupRenderer(width, height);
+    const scene = createScene();
+    scene.map.width = 20;
+    scene.map.height = 20;
+    scene.map.levels = 5;
+    scene.map.parts[3].yOffset = 200;
+    scene.map.tiles = new Uint8Array(20 * 20 * 5 * 4);
+    for (let tile = 0; tile < 400; tile++) scene.map.tiles[tile * 4] = 2;
+    scene.assets.terrainSets[0].sprites[0] = new Uint8Array(1280).fill(1);
+    // Act
+    renderer.update(scene);
+    await expect.poll(() => countOpaque(canvas)).toBeGreaterThan(0);
+    const initial = canvas.toDataURL();
+    const fittedZoom = actions.onZoom.mock.calls.at(-1)[0];
+    renderer.command('zoom-in');
+    const enlargedZoom = actions.onZoom.mock.calls.at(-1)[0];
+    renderer.command('zoom-out');
+    const reducedZoom = actions.onZoom.mock.calls.at(-1)[0];
+    renderer.command('fit');
+    await expect.poll(() => canvas.toDataURL()).toBe(initial);
+    // Assert
+    const bounds = getPaintedBounds(canvas);
+    expect(bounds[axis]).toBeGreaterThanOrEqual(
+      (axis === 'width' ? width : height) - 18,
+    );
+    expect(bounds.left).toBeGreaterThanOrEqual(7);
+    expect(bounds.top).toBeGreaterThanOrEqual(7);
+    expect(bounds.right).toBeLessThanOrEqual(width - 7);
+    expect(bounds.bottom).toBeLessThanOrEqual(height - 7);
+    expect(enlargedZoom).toBeGreaterThan(fittedZoom);
+    expect(reducedZoom).toBeLessThan(enlargedZoom);
+    expect(actions.onZoom.mock.calls.at(-1)[0]).toBeCloseTo(fittedZoom);
+  },
+);
+
+it('Renderer_SmallFragment_FitsBeyondFormerZoomCap', async () => {
+  // Arrange
+  const { canvas, renderer, actions } = setupRenderer();
+  // Act
+  renderer.update(createScene());
+  await expect.poll(() => countOpaque(canvas)).toBeGreaterThan(0);
+  // Assert
+  expect(actions.onZoom.mock.calls.at(-1)[0]).toBeGreaterThan(8);
+  expect(getPaintedBounds(canvas).height).toBeGreaterThanOrEqual(282);
 });
 
 it('Renderer_ClosedUfoDoor_DoesNotCycleItsFrames', () => {
@@ -178,10 +275,10 @@ it('Renderer_ClosedUfoDoor_DoesNotCycleItsFrames', () => {
   expect(canvas.toDataURL()).toBe(closed);
 });
 
-function setupRenderer() {
+function setupRenderer(width = 400, height = 300) {
   const canvas = document.createElement('canvas');
-  canvas.style.width = '400px';
-  canvas.style.height = '300px';
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
   canvas.tabIndex = 0;
   document.body.append(canvas);
   const actions = createActions();
@@ -211,9 +308,6 @@ function createScene() {
   const object = new Uint8Array(1280);
   for (let y = 10; y < 32; y++)
     for (let x = 8; x < 24; x++) object[y * 32 + x] = 2;
-  const cursor = Array.from({ length: 4 }, () => new Uint8Array(1280));
-  cursor[0][15 * 32 + 10] = 3;
-  cursor[3][30 * 32 + 20] = 3;
   const palette = new Uint8Array(1024);
   palette.set([0, 0, 255, 255, 0, 255, 0, 255, 255, 0, 0, 255], 4);
   const record = {
@@ -237,7 +331,6 @@ function createScene() {
   };
   const assets = {
     palette,
-    cursor,
     terrainSets: [
       { sprites: [floor, object, object.map((pixel) => (pixel ? 3 : 0))] },
     ],
@@ -269,4 +362,38 @@ function countColor(canvas, red, green, blue) {
     )
       count++;
   return count;
+}
+
+function getPaintedBounds(canvas) {
+  const pixels = canvas
+    .getContext('2d')
+    .getImageData(0, 0, canvas.width, canvas.height).data;
+  let left = canvas.width;
+  let top = canvas.height;
+  let right = 0;
+  let bottom = 0;
+  for (let y = 0; y < canvas.height; y++) {
+    for (let x = 0; x < canvas.width; x++) {
+      if (!pixels[(y * canvas.width + x) * 4 + 3]) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x + 1);
+      bottom = Math.max(bottom, y + 1);
+    }
+  }
+  return {
+    left,
+    top,
+    right,
+    bottom,
+    width: right - left,
+    height: bottom - top,
+  };
+}
+
+function readMapPixel(canvas, x, y) {
+  const context = canvas.getContext('2d');
+  const point = new DOMPoint(x, y).matrixTransform(context.getTransform());
+  return context.getImageData(Math.floor(point.x), Math.floor(point.y), 1, 1)
+    .data;
 }

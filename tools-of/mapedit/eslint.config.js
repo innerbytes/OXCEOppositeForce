@@ -27,6 +27,7 @@ export default [
       'coverage/**',
       'artifacts/**',
       'test-results/**',
+      '.vitest/**',
       '.playwright-mcp/**',
     ],
   },
