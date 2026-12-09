@@ -20,7 +20,7 @@ it('Editor_KeyboardCatalogAndViewport_LoadsSelectsChangesFloorsAndClears', async
   const decoded = createDecodedFixture();
   const repository = {
     listFragments: async () => ({
-      game: { id: 'ufo' },
+      game: { id: 'ufo', path: '/Applications/Games/XCOM/UFO' },
       fragments: [
         {
           id: 'TEST',
@@ -73,6 +73,13 @@ it('Editor_KeyboardCatalogAndViewport_LoadsSelectsChangesFloorsAndClears', async
       .textContent,
   ).toMatch(/Level\s*1\s*\/\s*1/);
   expect(selected).toEqual({ x: 1, y: 0, z: 1 });
+  expect(
+    page
+      .getByText('Local files · read only', { exact: true })
+      .element()
+      .closest('[title]')
+      .getAttribute('title'),
+  ).toBe('/Applications/Games/XCOM/UFO');
   expect(highest).toBe(true);
   expect(store.getState().selection).toBeNull();
   expect(canvas.element().getAttribute('aria-label')).toContain(

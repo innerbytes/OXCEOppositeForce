@@ -20,6 +20,7 @@ it('GameController_GetRoot_DelegatesAndReturnsServiceData', async () => {
     status: 'ready',
     message: 'Original UFO game data',
     folder: 'UFO',
+    path: '/games/UFO',
   };
   const service = { getGame: vi.fn().mockResolvedValue(data) };
   mockService(service);

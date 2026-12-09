@@ -99,7 +99,7 @@ it('NodeInspector_UnrestrictedType_ShowsAnEmptyFieldWithoutInventedFlags', async
       (tag) => tag.textContent,
     ),
   ).toEqual([]);
-  expect(container.textContent).toContain('No flags');
+  expect(container.textContent).toContain('Any unit');
   expect(
     container
       .querySelector('[aria-label="Type tags"]')

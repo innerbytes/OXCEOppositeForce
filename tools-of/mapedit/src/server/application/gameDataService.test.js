@@ -32,7 +32,11 @@ it('GameDataService_InstalledFragment_ReturnsGameCatalogAndManifest', async () =
   const catalog = service.listFragments();
   const manifest = service.getFragment('UFO1A');
   // Assert
-  expect(game).toMatchObject({ id: 'ufo', status: 'ready' });
+  expect(game).toMatchObject({
+    id: 'ufo',
+    status: 'ready',
+    path: installation.root,
+  });
   expect(catalog).toBe(fragments);
   expect(catalog).toHaveLength(1);
   expect(manifest).toMatchObject({

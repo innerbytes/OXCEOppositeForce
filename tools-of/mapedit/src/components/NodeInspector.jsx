@@ -170,7 +170,7 @@ function NodeDetails({ node, onSelectNode }) {
                     ))}
                 </ul>
                 {node.type === 0 && (
-                  <span className={styles.noFlags}>No flags</span>
+                  <span className={styles.noFlags}>Any unit</span>
                 )}
               </div>
             </dd>

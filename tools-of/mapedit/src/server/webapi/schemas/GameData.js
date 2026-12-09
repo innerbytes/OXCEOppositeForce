@@ -6,6 +6,7 @@ export const GameData = {
       status: z.enum(['ready', 'configuration-error', 'unsupported']),
       message: z.string(),
       folder: z.string().optional(),
+      path: z.string().optional(),
     });
   },
 };

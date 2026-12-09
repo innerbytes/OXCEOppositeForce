@@ -92,6 +92,7 @@ export async function discoverInstallation(configurationFile) {
       status: 'ready',
       message: 'Original UFO game data',
       folder: path.basename(result.root),
+      path: result.root,
     };
   } catch (error) {
     result.game.message =

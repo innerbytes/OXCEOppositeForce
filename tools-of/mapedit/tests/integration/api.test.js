@@ -34,6 +34,8 @@ it('Api_SyntheticInstallation_LoadsDomainThroughRealHttpAndListsUnmappedFiles', 
   const unavailable = await fetch(`${url}/api/v1/game/fragments/MAP3`);
   // Assert
   expect(catalog.fragments).toHaveLength(2);
+  expect(catalog.game.path).toBeTruthy();
+  expect(path.isAbsolute(catalog.game.path)).toBe(true);
   expect(
     catalog.fragments.find((fragment) => fragment.id === 'MAP3').status,
   ).toBe('uncatalogued');

@@ -4,6 +4,7 @@ import { Icon } from './Icon.jsx';
 import styles from './Editor.module.scss';
 
 export function Catalog() {
+  const game = useEditor((state) => state.game);
   const catalog = useEditor((state) => state.fragments);
   const fragments = useMemo(
     () => catalog.filter((fragment) => fragment.category !== 'Uncatalogued'),
@@ -254,7 +255,7 @@ export function Catalog() {
           <p className={styles.treeMessage}>No fragments match “{query}”.</p>
         )}
       </div>
-      <div className={styles.sidebarFoot}>
+      <div className={styles.sidebarFoot} title={game?.path}>
         <Icon name="folder" size={16} />
         <span>
           {query
