@@ -2,6 +2,12 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import react from '@vitejs/plugin-react';
 
+const browserTests = [
+  'src/components/**/*.test.jsx',
+  'src/components/rendering/{renderer,selector}.test.js',
+  'tests/browser/**/*.test.{js,jsx}',
+];
+
 export default defineConfig({
   test: {
     projects: [
@@ -18,7 +24,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['src/**/*.test.js', 'tests/integration/**/*.test.js'],
-          exclude: ['src/components/**'],
+          exclude: browserTests,
           environment: 'node',
         },
       },
@@ -26,10 +32,7 @@ export default defineConfig({
         plugins: [react()],
         test: {
           name: 'browser',
-          include: [
-            'src/components/**/*.test.{js,jsx}',
-            'tests/browser/**/*.test.{js,jsx}',
-          ],
+          include: browserTests,
           browser: {
             enabled: true,
             headless: true,

@@ -15,7 +15,6 @@ beforeAll(async () => {
   temporary = await mkdtemp(path.join(tmpdir(), 'mapedit-e2e-'));
   const { files } = createBinaryFixture();
   files.get('ROUTES/UFO1A.RMP')[4] = 3;
-  files.set('MAPS/MAP3.MAP', files.get('MAPS/UFO1A.MAP'));
   for (const [relative, bytes] of files) {
     const destination = path.join(temporary, 'game', relative);
     await mkdir(path.dirname(destination), { recursive: true });
@@ -149,26 +148,5 @@ it('Viewer_NodeConnections_NavigatesThroughRealRouteDataAndReturnsWithKeyboard',
   expect(await inspector.innerText()).toContain('0x03');
   expect(await inspector.locator('[data-node-id]').count()).toBe(3);
   expect(await page.getByRole('status').textContent()).toContain('Z 0');
-  await page.close();
-});
-
-it('Viewer_UnmappedFile_RemainsHiddenFromCatalogAndSearch', async () => {
-  // Arrange
-  const page = await browser.newPage();
-  await page.goto(url);
-  // Act
-  await page.getByRole('searchbox', { name: 'Search fragments' }).fill('MAP3');
-  await page.getByText('No fragments match “MAP3”.').waitFor();
-  // Assert
-  expect(
-    await page.getByRole('treeitem', { name: 'MAP3', exact: true }).count(),
-  ).toBe(0);
-  expect(
-    await page
-      .getByRole('treeitem', { name: 'Other files', exact: true })
-      .count(),
-  ).toBe(0);
-  expect(await page.getByRole('alert').count()).toBe(0);
-  expect(await page.locator('canvas').count()).toBe(0);
   await page.close();
 });

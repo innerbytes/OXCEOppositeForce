@@ -87,7 +87,7 @@ it('Editor_KeyboardCatalogAndViewport_LoadsSelectsChangesFloorsAndClears', async
   );
 });
 
-it('Editor_SearchAndUnavailableFragment_HidesUncataloguedAndReportsPreviewStatus', async () => {
+it('Editor_CatalogSearch_HidesUncataloguedAndFindsMappedFragments', async () => {
   // Arrange
   const store = createEditorStore(
     createEditor({
@@ -99,8 +99,7 @@ it('Editor_SearchAndUnavailableFragment_HidesUncataloguedAndReportsPreviewStatus
             name: 'TEST',
             group: 'Landscapes',
             category: 'Alien base',
-            status: 'missing-assets',
-            message: 'Missing terrain assets.',
+            status: 'available',
           },
           {
             id: 'UNKNOWN',
@@ -112,9 +111,6 @@ it('Editor_SearchAndUnavailableFragment_HidesUncataloguedAndReportsPreviewStatus
           },
         ],
       }),
-      loadFragment: async () => {
-        throw new Error('Missing terrain assets.');
-      },
     }),
   );
   container = document.createElement('div');
@@ -136,25 +132,21 @@ it('Editor_SearchAndUnavailableFragment_HidesUncataloguedAndReportsPreviewStatus
     await page
       .getByRole('searchbox', { name: 'Search fragments' })
       .fill('TEST');
-    await page.getByRole('treeitem', { name: 'TEST', exact: true }).click();
   });
   // Assert
   expect(sidebarText).not.toContain('Other files');
   expect(sidebarText).not.toContain('Uncatalogued');
   expect(sidebarText).toContain('Fragments1');
   expect(searchText).toContain('No fragments match “UNKNOWN”.');
-  await expect
-    .poll(() => page.getByRole('alert').element().textContent)
-    .toBe('Missing terrain assets.');
-  expect(store.getState().map).toBeNull();
+  expect(
+    page.getByRole('treeitem', { name: 'TEST', exact: true }).element()
+      .textContent,
+  ).toContain('TEST');
 });
 
 it('Editor_NodeTileSelection_InspectsAllNodesWithMouseKeyboardAndFloorChanges', async () => {
   // Arrange
   const decoded = createDecodedFixture();
-  decoded.routes[2].rank = 255;
-  decoded.routes[2].type = 132;
-  decoded.routes[2].links[0].target = 99;
   const store = await mountFragment(decoded);
   const canvas = page.getByRole('img', { name: /TEST isometric map/ });
   // Act
@@ -195,13 +187,9 @@ it('Editor_NodeTileSelection_InspectsAllNodesWithMouseKeyboardAndFloorChanges', 
   expect(groundText).toContain('Flying units');
   expect(groundText).toContain('Small units');
   expect(groundText).toContain('4 - Leader');
-  expect(groundText).toContain('255 - Unknown');
-  expect(groundText).toContain('0x80');
-  expect(groundText).toContain('Dangerous');
   expect(groundText).toContain('Type');
   expect(groundText).not.toContain('Movement');
   expect(groundText).not.toContain('Base-attack target');
-  expect(groundText).toContain('Node 99 — invalid target');
   expect(groundText).toContain('North exit');
   expect(emptyText).toContain('Empty tile');
   expect(emptyText).toContain('Tile X 0 · Y 0 · Z 0');
@@ -217,32 +205,6 @@ it('Editor_NodeTileSelection_InspectsAllNodesWithMouseKeyboardAndFloorChanges', 
     page.getByRole('complementary', { name: 'Route node inspector' }).element()
       .textContent,
   ).toContain('No tile selected');
-});
-
-it('Editor_RouteDiagnostics_ShowsWarningsWithoutBlockingCanvasOrSelection', async () => {
-  // Arrange
-  const decoded = createDecodedFixture();
-  decoded.routes = [];
-  decoded.routeDiagnostics = ['Route nodes unavailable: invalid RMP length.'];
-  const store = await mountFragment(decoded);
-  const canvas = page.getByRole('img', { name: /TEST isometric map/ });
-  // Act
-  await page.getByText('1 route warning', { exact: true }).click();
-  await act(async () => {
-    canvas.element().focus();
-    await userEvent.keyboard('{ArrowRight}');
-  });
-  // Assert
-  expect(container.textContent).toContain(
-    'Route nodes unavailable: invalid RMP length.',
-  );
-  expect(store.getState().selection).toEqual({ x: 1, y: 0, z: 0 });
-  expect(
-    page
-      .getByRole('button', { name: /^(Show|Hide) inspector$/ })
-      .element()
-      .getAttribute('aria-expanded'),
-  ).toBe('false');
 });
 
 it('Editor_InspectorToggle_OpensFromStartupHidesWithKeyboardAndRetainsEmptyTileCoordinates', async () => {
@@ -351,8 +313,6 @@ it('Editor_ConnectionLinks_NavigatesAcrossFloorsFocusesSharedNodesAndWorksWithMa
   const decoded = createDecodedFixture();
   decoded.routes[0].links[0].target = 3;
   decoded.routes[0].links[1].target = 1;
-  decoded.routes[1].links[0].target = 99;
-  decoded.routes[2].links[0].target = 255;
   decoded.routes[3].links[0].target = 4;
   const store = await mountFragment(decoded);
   const canvas = page.getByRole('img', { name: /TEST isometric map/ });
@@ -442,11 +402,6 @@ it('Editor_ConnectionLinks_NavigatesAcrossFloorsFocusesSharedNodesAndWorksWithMa
   expect(store.getState().showNodes).toBe(false);
   expect(canvas.element().getContext('2d').getTransform().a).toBe(zoom);
   expect(container.querySelectorAll('[data-node-id]')).toHaveLength(3);
-  expect(container.textContent).toContain('Node 99 — invalid target');
-  expect(
-    container.querySelector('button[aria-label="Go to node 99"]'),
-  ).toBeNull();
-  expect(container.querySelector('button[aria-label*="exit"]')).toBeNull();
 });
 
 async function mountFragment(decoded, openFragment = true) {

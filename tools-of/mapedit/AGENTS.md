@@ -48,7 +48,9 @@ Do not include:
 
 - When needing to impement editor related logic, you can refer to `paths.yml` : `MapViewer` path to check the actual C# source code of the legacy map viewer.
 
-## Test structure
+## Test structure and requirements
 
 - Keep unit tests beside the module they test, using matching names such as `module.js` and `module.test.js` (or `Component.jsx` and `Component.test.jsx`).
 - Use the `tests/` folder for integration and end-to-end tests that exercise several modules together.
+- Keep unit and integration tests fast, avoid slow tests that can hinder development speed.
+- End-to-end tests can be slower, but limit the coverage if them to happy path scenarios. Prefer fast unit tests for regression testing.
