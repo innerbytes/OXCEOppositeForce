@@ -1,13 +1,13 @@
 const rankNames = [
-  'Scout / civilian',
+  'Scout',
   'XCOM',
   'Soldier',
   'Navigator',
   'Leader',
   'Engineer',
-  'Miscellaneous 1',
+  'Misc1',
   'Medic',
-  'Miscellaneous 2',
+  'Misc2',
 ];
 const exits = { 251: 'West', 252: 'South', 253: 'East', 254: 'North' };
 

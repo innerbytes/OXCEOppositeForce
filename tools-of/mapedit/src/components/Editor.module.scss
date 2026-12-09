@@ -531,16 +531,6 @@
 }
 .viewportBadge {
   left: 24px;
-  .axis {
-    display: grid;
-    place-items: center;
-    width: 23px;
-    height: 23px;
-    border: 1px solid #3c525b;
-    transform: rotate(45deg);
-    color: #aac3c9;
-    font-size: 0.5625rem;
-  }
 }
 .viewportHint {
   right: 24px;

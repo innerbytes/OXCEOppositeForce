@@ -14,6 +14,7 @@ export function selectInspectedNodes({ map, selection }) {
 export function createEditorStore(editor) {
   let latestLoad = 0;
   let pendingCatalog;
+  let navigationSequence = 0;
 
   return createStore((set, get) => ({
     game: null,
@@ -30,6 +31,7 @@ export function createEditorStore(editor) {
     inspectorOpen: false,
     showNodes: true,
     cameraCommand: null,
+    nodeNavigation: null,
     loadCatalog() {
       if (pendingCatalog) {
         return pendingCatalog;
@@ -60,6 +62,7 @@ export function createEditorStore(editor) {
         assets: null,
         selection: null,
         activeLevel: 0,
+        nodeNavigation: null,
       });
       try {
         const { map, assets } = await editor.loadFragment(id);
@@ -128,6 +131,19 @@ export function createEditorStore(editor) {
     setInspectorOpen(open) {
       set({ inspectorOpen: open });
     },
+    selectNode(id) {
+      const selection = editor.selectNode(get().map, id);
+      if (!selection) {
+        return;
+      }
+
+      set({
+        selection,
+        activeLevel: selection.z,
+        inspectorOpen: true,
+        nodeNavigation: { id, ...selection, sequence: ++navigationSequence },
+      });
+    },
     setShowNodes(showNodes) {
       set({ showNodes });
     },
@@ -145,6 +161,7 @@ export function createEditorStore(editor) {
 function getSelectionUpdate(state, selection) {
   return {
     selection,
+    nodeNavigation: null,
     inspectorOpen:
       state.inspectorOpen ||
       selectInspectedNodes({ map: state.map, selection }).length > 0,

@@ -30,5 +30,16 @@ export function createEditor(repository) {
 
       return { ...coordinates };
     },
+    /** Resolves a valid fragment node to ground-based tile coordinates. */
+    selectNode(map, id) {
+      const node = map?.nodes?.find(
+        (candidate) => candidate.id === id && candidate.valid,
+      );
+      if (!node || !getTileParts(map, node.x, node.y, node.z)) {
+        return null;
+      }
+
+      return { x: node.x, y: node.y, z: node.z };
+    },
   };
 }

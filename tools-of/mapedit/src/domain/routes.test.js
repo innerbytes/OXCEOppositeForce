@@ -49,7 +49,7 @@ it('Routes_OxceProperties_InterpretsBitsNumericPrioritiesAndBaseAttackTarget', (
   const { nodes } = createRouteModel(records, dimensions);
   // Assert
   expect(nodes[0]).toMatchObject({
-    rankName: 'Miscellaneous 2',
+    rankName: 'Misc2',
     patrolPriority: 255,
     spawnPriority: 255,
     baseAttackTarget: true,
@@ -62,28 +62,28 @@ it('Routes_OxceProperties_InterpretsBitsNumericPrioritiesAndBaseAttackTarget', (
 });
 
 it.each([
-  'Scout / civilian',
+  'Scout',
   'XCOM',
   'Soldier',
   'Navigator',
   'Leader',
   'Engineer',
-  'Miscellaneous 1',
+  'Misc1',
   'Medic',
-  'Miscellaneous 2',
+  'Misc2',
   'Unknown',
 ])('Routes_Rank_%s_PreservesRawValue', (name) => {
   // Arrange
   const names = [
-    'Scout / civilian',
+    'Scout',
     'XCOM',
     'Soldier',
     'Navigator',
     'Leader',
     'Engineer',
-    'Miscellaneous 1',
+    'Misc1',
     'Medic',
-    'Miscellaneous 2',
+    'Misc2',
     'Unknown',
   ];
   const rank = names.indexOf(name) === 9 ? 255 : names.indexOf(name);

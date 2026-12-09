@@ -129,6 +129,79 @@ it.each([true, false])(
   },
 );
 
+it('Renderer_ConnectionNavigation_RevealsAcrossFloorsWithoutZoomingAndConsumesEachRequestOnce', () => {
+  // Arrange
+  const clock = createAnimationClock();
+  const { canvas, renderer } = setupRenderer();
+  const scene = createScene();
+  scene.map.width = 20;
+  scene.map.height = 20;
+  scene.map.levels = 2;
+  scene.map.tiles = new Uint8Array(20 * 20 * 2 * 4);
+  renderer.update(scene);
+  renderer.command('zoom-in');
+  renderer.command('zoom-in');
+  renderer.command('zoom-in');
+  renderer.command('zoom-in');
+  clock.advance(0);
+  const before = canvas.getContext('2d').getTransform();
+  const navigation = { id: 0, x: 19, y: 0, z: 1, sequence: 1 };
+  const next = {
+    ...scene,
+    activeLevel: 1,
+    selection: { x: 19, y: 0, z: 1 },
+    showNodes: false,
+    nodeNavigation: navigation,
+  };
+  // Act
+  renderer.update(next);
+  clock.advance(16);
+  const revealed = canvas.getContext('2d').getTransform();
+  renderer.command('zoom-in');
+  clock.advance(32);
+  const manuallyZoomed = canvas.getContext('2d').getTransform();
+  renderer.update(next);
+  clock.advance(48);
+  const afterUpdate = canvas.getContext('2d').getTransform();
+  // Assert
+  expect(before.a).toBe(revealed.a);
+  expect(revealed.e).not.toBe(before.e);
+  expect(306 * revealed.a + revealed.e).toBeGreaterThanOrEqual(15);
+  expect(334 * revealed.a + revealed.e).toBeLessThanOrEqual(385);
+  expect(129.5 * revealed.d + revealed.f).toBeGreaterThanOrEqual(15);
+  expect(168.5 * revealed.d + revealed.f).toBeLessThanOrEqual(285);
+  expect(afterUpdate.toString()).toBe(manuallyZoomed.toString());
+});
+
+it('Renderer_ConnectionNavigation_LeavesVisibleTargetsAndFittedZoomUnchanged', () => {
+  // Arrange
+  const clock = createAnimationClock();
+  const { canvas, renderer } = setupRenderer();
+  const scene = createScene();
+  scene.map.levels = 2;
+  scene.map.tiles = new Uint8Array([2, 0, 0, 3, 0, 0, 0, 0]);
+  scene.selection = { x: 0, y: 0, z: 0 };
+  renderer.update(scene);
+  renderer.command('zoom-out');
+  clock.advance(0);
+  const before = canvas.getContext('2d').getTransform();
+  // Act
+  const navigation = { id: 0, x: 0, y: 0, z: 0, sequence: 1 };
+  renderer.update({ ...scene, nodeNavigation: navigation });
+  clock.advance(16);
+  const visible = canvas.getContext('2d').getTransform();
+  renderer.update({
+    ...scene,
+    activeLevel: 1,
+    nodeNavigation: { ...navigation, z: 1, sequence: 2 },
+  });
+  clock.advance(32);
+  const after = canvas.getContext('2d').getTransform();
+  // Assert
+  expect(after.a).toBe(before.a);
+  expect(visible.toString()).toBe(before.toString());
+});
+
 it('Renderer_SinglePatrolNode_DisplaysItsIdIncludingZero', () => {
   // Arrange
   const clock = createAnimationClock();

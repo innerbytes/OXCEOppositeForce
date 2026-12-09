@@ -1,9 +1,10 @@
 import { pickTile, projectTile } from './projection.js';
 import { getVisibleMapBounds } from './bounds.js';
-import { drawTileSelector } from './selector.js';
+import { drawTileSelector, getTileSelectorBounds } from './selector.js';
 
 const zoomLevels = [0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
 const fitPadding = 8;
+const revealPadding = 16;
 
 /** Owns graphics resources and input listeners. Scene data is read-only. */
 export function createMapRenderer(canvas, actions) {
@@ -84,6 +85,9 @@ export function createMapRenderer(canvas, actions) {
       const changedSelection = ['x', 'y', 'z'].some(
         (axis) => nextScene.selection?.[axis] !== scene?.selection?.[axis],
       );
+      const navigate =
+        nextScene.nodeNavigation &&
+        nextScene.nodeNavigation.sequence !== scene?.nodeNavigation?.sequence;
       if (changedMap || changedSelection) {
         selectionEpoch = performance.now();
       }
@@ -102,8 +106,12 @@ export function createMapRenderer(canvas, actions) {
             part.frames.some((frame) => frame !== part.frames[0]),
         );
         fit();
-      } else if (fitted && (changedLevel || changedVisibility)) {
+      } else if (!navigate && fitted && (changedLevel || changedVisibility)) {
         fit();
+      }
+
+      if (navigate) {
+        revealTile(nextScene.nodeNavigation);
       }
 
       invalidate();
@@ -184,6 +192,21 @@ export function createMapRenderer(canvas, actions) {
     camera.zoom = zoom;
     actions.onZoom?.(zoom);
     invalidate();
+  }
+
+  function revealTile({ x, y, z }) {
+    const bounds = getTileSelectorBounds(projectTile(x, y, z));
+    camera.x += getRevealShift(
+      camera.x + bounds.left * camera.zoom,
+      camera.x + bounds.right * camera.zoom,
+      width,
+    );
+    camera.y += getRevealShift(
+      camera.y + bounds.top * camera.zoom,
+      camera.y + bounds.bottom * camera.zoom,
+      height,
+    );
+    fitted = false;
   }
 
   function invalidate() {
@@ -479,4 +502,21 @@ export function createMapRenderer(canvas, actions) {
     lastTime = 0;
     canvas.style.cursor = 'crosshair';
   }
+}
+
+function getRevealShift(start, end, size) {
+  if (start >= 0 && end <= size) {
+    return 0;
+  }
+
+  const padding = Math.min(revealPadding, size / 2);
+  if (end - start > size - padding * 2) {
+    return (size - start - end) / 2;
+  }
+
+  if (start < padding) {
+    return padding - start;
+  }
+
+  return end > size - padding ? size - padding - end : 0;
 }

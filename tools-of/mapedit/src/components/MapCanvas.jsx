@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditor } from './editorContext.js';
 import { createMapRenderer } from './rendering/renderer.js';
+import { CoordinateLegend } from './CoordinateLegend.jsx';
 import styles from './Editor.module.scss';
 
 export function MapCanvas() {
@@ -8,6 +9,7 @@ export function MapCanvas() {
   const assets = useEditor((state) => state.assets);
   const activeLevel = useEditor((state) => state.activeLevel);
   const selection = useEditor((state) => state.selection);
+  const nodeNavigation = useEditor((state) => state.nodeNavigation);
   const showNodes = useEditor((state) => state.showNodes);
   const setShowNodes = useEditor((state) => state.setShowNodes);
   const cameraCommand = useEditor((state) => state.cameraCommand);
@@ -40,8 +42,9 @@ export function MapCanvas() {
       activeLevel,
       selection,
       showNodes,
+      nodeNavigation,
     });
-  }, [map, assets, activeLevel, selection, showNodes]);
+  }, [map, assets, activeLevel, selection, showNodes, nodeNavigation]);
   useEffect(() => {
     if (cameraCommand) {
       renderer.current?.command(cameraCommand.type);
@@ -60,8 +63,7 @@ export function MapCanvas() {
         Your browser needs Canvas 2D support to display this map.
       </canvas>
       <div className={styles.viewportBadge} aria-hidden="true">
-        <span className={styles.axis}>N</span>ISOMETRIC <span>·</span>{' '}
-        {Math.round(zoom * 100)}%
+        ISOMETRIC <span>·</span> {Math.round(zoom * 100)}%
       </div>
       <div className={styles.viewportHint} aria-hidden="true">
         SPACE + DRAG TO PAN <span>·</span> SCROLL TO ZOOM
@@ -85,6 +87,7 @@ export function MapCanvas() {
         </span>
         <span>*N = nodes on tile</span>
       </div>
+      <CoordinateLegend />
       {map.routeDiagnostics?.length > 0 && (
         <details className={styles.routeWarnings}>
           <summary>

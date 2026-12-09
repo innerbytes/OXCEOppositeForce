@@ -84,6 +84,50 @@ it('Store_InspectorVisibility_CanOpenBeforeLoadingAndRemainsOpenWithoutSelection
   expect(store.getState().inspectorOpen).toBe(false);
 });
 
+it('Store_ConnectionNavigation_PublishesFloorSelectionAndRequestAtomicallyWithoutChangingVisibility', async () => {
+  // Arrange
+  const map = { id: 'TEST', width: 3, height: 2, levels: 2 };
+  const editor = {
+    loadFragment: async () => ({ map, assets: {} }),
+    selectNode: (_map, id) => (id === 0 ? { x: 1, y: 0, z: 1 } : null),
+    selectTile: (_map, coordinates) => ({ ...coordinates }),
+  };
+  const store = createEditorStore(editor);
+  await store.getState().openFragment('TEST');
+  store.getState().setShowNodes(false);
+  const snapshots = [];
+  store.subscribe((state) => snapshots.push(state));
+  // Act
+  store.getState().selectNode(0);
+  const first = store.getState();
+  store.getState().selectNode(0);
+  const second = store.getState();
+  store.getState().selectNode(999);
+  const published = snapshots.length;
+  store.getState().selectTile({ x: 0, y: 0 });
+  const clearedRequest = store.getState().nodeNavigation;
+  store.getState().selectNode(0);
+  await store.getState().openFragment('OTHER');
+  // Assert
+  expect(first).toMatchObject({
+    map,
+    activeLevel: 1,
+    selection: { x: 1, y: 0, z: 1 },
+    inspectorOpen: true,
+    showNodes: false,
+    nodeNavigation: { id: 0, x: 1, y: 0, z: 1, sequence: 1 },
+  });
+  expect(second.nodeNavigation.sequence).toBe(2);
+  expect(published).toBe(2);
+  expect(
+    snapshots
+      .slice(0, 2)
+      .every((state) => state.activeLevel === state.selection.z),
+  ).toBe(true);
+  expect(clearedRequest).toBeNull();
+  expect(store.getState().nodeNavigation).toBeNull();
+});
+
 it('Store_FloorAndFragmentChanges_PreservesCoordinatesThenClearsSelection', async () => {
   // Arrange
   const models = {

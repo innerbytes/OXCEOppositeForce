@@ -39,7 +39,7 @@ function EditorShell() {
             <Icon name="map" size={24} />
           </span>
           <div>
-            <strong>OPPOSITE FORCE</strong>
+            <strong>OXCE: OPPOSITE FORCE</strong>
             <span>MAP EDITOR</span>
           </div>
         </div>
@@ -266,7 +266,7 @@ function EditorShell() {
           )}
         </span>
         <span className={styles.footerRight}>
-          OPPOSITE FORCE <span> / </span> TERRAIN VIEWER
+          OXCEOF <span> / </span> MAP EDITOR
         </span>
       </footer>
     </div>

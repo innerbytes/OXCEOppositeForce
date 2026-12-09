@@ -184,13 +184,16 @@ it('Editor_NodeTileSelection_InspectsAllNodesWithMouseKeyboardAndFloorChanges', 
   // Assert
   expect(selectedByMouse).toEqual({ x: 1, y: 0, z: 0 });
   expect(groundNodes).toHaveLength(3);
-  expect(groundText).toContain('Spawn-capable');
-  expect(groundText).toContain('Flying required');
-  expect(groundText).toContain('Small units only');
-  expect(groundText).toContain('Leader (4)');
-  expect(groundText).toContain('Unknown (255)');
+  expect(groundText).toContain('3 - Low');
+  expect(groundText).toContain('Flying units');
+  expect(groundText).toContain('Small units');
+  expect(groundText).toContain('4 - Leader');
+  expect(groundText).toContain('255 - Unknown');
   expect(groundText).toContain('0x80');
-  expect(groundText).toContain('excluded from patrol');
+  expect(groundText).toContain('Dangerous');
+  expect(groundText).toContain('Type');
+  expect(groundText).not.toContain('Movement');
+  expect(groundText).not.toContain('Base-attack target');
   expect(groundText).toContain('Node 99 — invalid target');
   expect(groundText).toContain('North exit');
   expect(emptyText).toContain('Empty tile');
@@ -334,6 +337,109 @@ it('Editor_NodeVisibilityCheckbox_HidesOnlyMarkersAndKeepsInspectionAcrossFragme
   expect(inspectedWhileHidden).toBe(3);
   expect(checkbox.element().checked).toBe(true);
   expect(store.getState().showNodes).toBe(true);
+});
+
+it('Editor_ConnectionLinks_NavigatesAcrossFloorsFocusesSharedNodesAndWorksWithMarkersHidden', async () => {
+  // Arrange
+  const decoded = createDecodedFixture();
+  decoded.routes[0].links[0].target = 3;
+  decoded.routes[0].links[1].target = 1;
+  decoded.routes[1].links[0].target = 99;
+  decoded.routes[2].links[0].target = 255;
+  decoded.routes[3].links[0].target = 4;
+  const store = await mountFragment(decoded);
+  const canvas = page.getByRole('img', { name: /TEST isometric map/ });
+  await clickTile(canvas, 1, 0, 0);
+  await act(async () => {
+    await Promise.all(
+      container
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished),
+    );
+    store.getState().setShowNodes(false);
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  });
+  const model = store.getState().map;
+  const zoom = canvas.element().getContext('2d').getTransform().a;
+  const link = (source, target) =>
+    page
+      .getByRole('region', { name: `Node ${source}`, exact: true })
+      .getByRole('button', { name: `Go to node ${target}`, exact: true });
+  // Act
+  await act(async () => {
+    await link(0, 3).click();
+  });
+  const upperSelection = store.getState().selection;
+  const focusOnThree = document.activeElement?.getAttribute('data-node-id');
+  const upperCount = container.querySelectorAll('[data-node-id]').length;
+  await act(async () => {
+    link(3, 4).element().focus();
+    await userEvent.keyboard('{Enter}');
+  });
+  const focusOnFour = document.activeElement?.getAttribute('data-node-id');
+  const upperNodes = page
+    .getByRole('complementary', { name: 'Route node inspector' })
+    .element();
+  const focusedBounds = document.activeElement.getBoundingClientRect();
+  const panelBounds = upperNodes.getBoundingClientRect();
+  await act(async () => {
+    link(4, 0).element().focus();
+    await userEvent.keyboard(' ');
+  });
+  const focusOnZero = document.activeElement?.getAttribute('data-node-id');
+  await act(async () => {
+    await userEvent.click(
+      container.querySelector('[data-node-id="1"] summary'),
+    );
+    await userEvent.click(
+      container.querySelector('[data-node-id="2"] summary'),
+    );
+  });
+  const destinationWasCollapsed = !container.querySelector(
+    '[data-node-id="1"] details',
+  ).open;
+  await act(async () => {
+    await link(0, 1).click();
+  });
+  const focusOnOne = document.activeElement?.getAttribute('data-node-id');
+  const firstSequence = store.getState().nodeNavigation.sequence;
+  await act(async () => {
+    await link(0, 1).click();
+  });
+  await act(async () => {
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  });
+  // Assert
+  expect(upperSelection).toEqual({ x: 1, y: 0, z: 1 });
+  expect(upperCount).toBe(2);
+  expect(destinationWasCollapsed).toBe(true);
+  expect(container.querySelector('[data-node-id="1"] details').open).toBe(true);
+  expect(container.querySelector('[data-node-id="2"] details').open).toBe(
+    false,
+  );
+  expect([focusOnThree, focusOnFour, focusOnZero, focusOnOne]).toEqual([
+    '3',
+    '4',
+    '0',
+    '1',
+  ]);
+  expect(focusedBounds.top).toBeGreaterThanOrEqual(panelBounds.top - 1);
+  expect(focusedBounds.top).toBeLessThan(panelBounds.bottom);
+  expect(store.getState().nodeNavigation.sequence).toBe(firstSequence + 1);
+  expect(store.getState().selection).toEqual({ x: 1, y: 0, z: 0 });
+  expect(store.getState().map).toBe(model);
+  expect(store.getState().showNodes).toBe(false);
+  expect(canvas.element().getContext('2d').getTransform().a).toBe(zoom);
+  expect(container.querySelectorAll('[data-node-id]')).toHaveLength(3);
+  expect(container.textContent).toContain('Node 99 — invalid target');
+  expect(
+    container.querySelector('button[aria-label="Go to node 99"]'),
+  ).toBeNull();
+  expect(container.querySelector('button[aria-label*="exit"]')).toBeNull();
 });
 
 async function mountFragment(decoded, openFragment = true) {

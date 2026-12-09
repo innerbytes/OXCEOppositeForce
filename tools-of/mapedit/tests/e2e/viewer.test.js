@@ -14,6 +14,7 @@ let url;
 beforeAll(async () => {
   temporary = await mkdtemp(path.join(tmpdir(), 'mapedit-e2e-'));
   const { files } = createBinaryFixture();
+  files.get('ROUTES/UFO1A.RMP')[4] = 3;
   files.set('MAPS/MAP3.MAP', files.get('MAPS/UFO1A.MAP'));
   for (const [relative, bytes] of files) {
     const destination = path.join(temporary, 'game', relative);
@@ -95,7 +96,7 @@ it('Viewer_BuiltApplication_LoadsRealApiRendersAndSupportsKeyboard', async () =>
     await page
       .getByRole('complementary', { name: 'Route node inspector' })
       .textContent(),
-  ).toContain('Patrol only');
+  ).toContain('0 - None');
   expect(errors).toEqual([]);
   for (const width of [1440, 1024, 850]) {
     await page.setViewportSize({ width, height: 900 });
@@ -106,6 +107,48 @@ it('Viewer_BuiltApplication_LoadsRealApiRendersAndSupportsKeyboard', async () =>
     ).toBe(true);
   }
 
+  await page.close();
+});
+
+it('Viewer_NodeConnections_NavigatesThroughRealRouteDataAndReturnsWithKeyboard', async () => {
+  // Arrange
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+  });
+  await page.goto(url);
+  await page.getByRole('searchbox', { name: 'Search fragments' }).fill('UFO1A');
+  await page.getByRole('treeitem', { name: 'UFO1A', exact: true }).click();
+  const canvas = page.getByRole('img', { name: /UFO1A isometric map/ });
+  await canvas.focus();
+  await page.keyboard.press('ArrowRight');
+  const inspector = page.getByRole('complementary', {
+    name: 'Route node inspector',
+  });
+  // Act
+  await inspector
+    .locator('[data-node-id="0"]')
+    .getByRole('button', { name: 'Go to node 3', exact: true })
+    .click();
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute('data-node-id') === '3',
+  );
+  const upperText = await inspector.innerText();
+  const upperNodes = await inspector.locator('[data-node-id]').count();
+  const back = inspector
+    .locator('[data-node-id="3"]')
+    .getByRole('button', { name: 'Go to node 0', exact: true });
+  await back.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute('data-node-id') === '0',
+  );
+  // Assert
+  expect(upperText).toContain('Tile X 1 · Y 0 · Z 1');
+  expect(upperNodes).toBe(2);
+  expect(await inspector.innerText()).toContain('4 - Leader');
+  expect(await inspector.innerText()).toContain('0x03');
+  expect(await inspector.locator('[data-node-id]').count()).toBe(3);
+  expect(await page.getByRole('status').textContent()).toContain('Z 0');
   await page.close();
 });
 
