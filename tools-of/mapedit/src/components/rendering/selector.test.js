@@ -67,11 +67,31 @@ it('Selector_ReducedMotion_UsesSteadyHighContrastWhite', () => {
 });
 
 it.each([
-  ['spawn', [250, 204, 21, 255], [255, 244, 153, 255]],
-  ['patrol', [30, 64, 175, 255], [96, 165, 250, 255]],
+  [
+    'spawn',
+    [250, 204, 21, 255],
+    [
+      [255, 255, 255, 255],
+      [250, 204, 21, 255],
+      [239, 68, 68, 255],
+      [250, 204, 21, 255],
+      [255, 255, 255, 255],
+    ],
+  ],
+  [
+    'patrol',
+    [30, 64, 175, 255],
+    [
+      [255, 255, 255, 255],
+      [96, 165, 250, 255],
+      [30, 64, 175, 255],
+      [167, 86, 255, 255],
+      [255, 255, 255, 255],
+    ],
+  ],
 ])(
-  'Selector_Node_%s_IsStaticUntilSelectedAndRetainsItsColorWhenPulsing',
-  (kind, base, light) => {
+  'Selector_Node_%s_IsStaticUntilSelectedThenRepeatsItsFullColorCycle',
+  (kind, base, expected) => {
     // Arrange
     const { canvas, context } = createCanvas(8);
     const draw = (elapsed, animate) => {
@@ -87,10 +107,18 @@ it.each([
 
     // Act
     const idle = [draw(0, false), draw(1000, false)];
-    const pulse = [draw(0, true), draw(1000, true), draw(2000, true)];
+    const times = expected.map(
+      (_, index) => (index * 2000) / (expected.length - 1),
+    );
+    const pulse = times.map((time) => draw(time, true));
+    const repeated = times.map((time) => draw(time + 2000, true));
+    const transition = draw(250, true);
     // Assert
     expect(idle).toEqual([base, base]);
-    expect(pulse).toEqual([base, light, base]);
+    expect(pulse).toEqual(expected);
+    expect(repeated).toEqual(expected);
+    expect(transition).not.toEqual(expected[0]);
+    expect(transition).not.toEqual(expected[1]);
   },
 );
 

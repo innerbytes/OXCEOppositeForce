@@ -52,6 +52,9 @@ it('Editor_KeyboardCatalogAndViewport_LoadsSelectsChangesFloorsAndClears', async
   });
   const canvas = page.getByRole('img', { name: /TEST isometric map/ });
   await expect.poll(() => store.getState().map?.id).toBe('TEST');
+  const groundCounter = container.querySelector(
+    '[title="Zero-based level (Z) / highest level"]',
+  ).textContent;
   await act(async () => {
     canvas.element().focus();
     await userEvent.keyboard('{ArrowRight}{PageUp}');
@@ -64,10 +67,17 @@ it('Editor_KeyboardCatalogAndViewport_LoadsSelectsChangesFloorsAndClears', async
     await userEvent.keyboard('{Escape}');
   });
   // Assert
+  expect(groundCounter).toMatch(/Level\s*0\s*\/\s*1/);
+  expect(
+    container.querySelector('[title="Zero-based level (Z) / highest level"]')
+      .textContent,
+  ).toMatch(/Level\s*1\s*\/\s*1/);
   expect(selected).toEqual({ x: 1, y: 0, z: 1 });
   expect(highest).toBe(true);
   expect(store.getState().selection).toBeNull();
-  expect(canvas.element().getAttribute('aria-label')).toContain('level 2 of 2');
+  expect(canvas.element().getAttribute('aria-label')).toContain(
+    'level 1 (Z 1)',
+  );
 });
 
 it('Editor_SearchAndUnavailableFragment_HidesUncataloguedAndReportsPreviewStatus', async () => {
@@ -152,9 +162,9 @@ it('Editor_NodeTileSelection_InspectsAllNodesWithMouseKeyboardAndFloorChanges', 
   await act(async () => {
     await userEvent.keyboard('{ArrowLeft}');
   });
-  const emptyInspector = container.querySelector(
-    '[aria-label="Route node inspector"]',
-  );
+  const emptyText = page
+    .getByRole('complementary', { name: 'Route node inspector' })
+    .element().textContent;
   await act(async () => {
     await userEvent.keyboard('{ArrowRight}');
   });
@@ -183,16 +193,20 @@ it('Editor_NodeTileSelection_InspectsAllNodesWithMouseKeyboardAndFloorChanges', 
   expect(groundText).toContain('excluded from patrol');
   expect(groundText).toContain('Node 99 — invalid target');
   expect(groundText).toContain('North exit');
-  expect(emptyInspector).toBeNull();
+  expect(emptyText).toContain('Empty tile');
+  expect(emptyText).toContain('Tile X 0 · Y 0 · Z 0');
   expect(returnedIds).toEqual(['Node 0', 'Node 1', 'Node 2']);
-  expect(upperText).toContain('Level 2 (Z 1) · 2 nodes');
+  expect(upperText).toContain('Tile X 1 · Y 0 · Z 1');
+  expect(upperText).toContain('2 nodes');
+  expect(upperText).not.toContain('Floor');
   expect(upperText).toContain('Node 3');
   expect(upperText).toContain('Node 4');
   expect(upperText).not.toContain('Spawn-capable');
   expect(focused).toBe(true);
   expect(
-    container.querySelector('[aria-label="Route node inspector"]'),
-  ).toBeNull();
+    page.getByRole('complementary', { name: 'Route node inspector' }).element()
+      .textContent,
+  ).toContain('No tile selected');
 });
 
 it('Editor_RouteDiagnostics_ShowsWarningsWithoutBlockingCanvasOrSelection', async () => {
@@ -214,11 +228,115 @@ it('Editor_RouteDiagnostics_ShowsWarningsWithoutBlockingCanvasOrSelection', asyn
   );
   expect(store.getState().selection).toEqual({ x: 1, y: 0, z: 0 });
   expect(
-    container.querySelector('[aria-label="Route node inspector"]'),
-  ).toBeNull();
+    page
+      .getByRole('button', { name: /^(Show|Hide) inspector$/ })
+      .element()
+      .getAttribute('aria-expanded'),
+  ).toBe('false');
 });
 
-async function mountFragment(decoded) {
+it('Editor_InspectorToggle_OpensFromStartupHidesWithKeyboardAndRetainsEmptyTileCoordinates', async () => {
+  // Arrange
+  const store = await mountFragment(createDecodedFixture(), false);
+  const toggle = page.getByRole('button', { name: /^(Show|Hide) inspector$/ });
+  const collapsedPosition = toggle.element().getBoundingClientRect();
+  // Act
+  await act(async () => {
+    await toggle.click();
+  });
+  const expandedPosition = toggle.element().getBoundingClientRect();
+  const startupText = page
+    .getByRole('complementary', { name: 'Route node inspector' })
+    .element().textContent;
+  await act(async () => {
+    page.getByRole('button', { name: 'Hide inspector' }).element().focus();
+    await userEvent.keyboard('{Enter}');
+  });
+  const focusedAfterHide = document.activeElement === toggle.element();
+  const hidden = toggle.element().getAttribute('aria-expanded');
+  await act(async () => {
+    await store.getState().openFragment('TEST');
+  });
+  const canvas = page.getByRole('img', { name: /TEST isometric map/ });
+  await clickTile(canvas, 1, 0, 0);
+  await act(async () => {
+    await userEvent.keyboard('{ArrowLeft}');
+  });
+  const inspector = page.getByRole('complementary', {
+    name: 'Route node inspector',
+  });
+  const emptyText = inspector.element().textContent;
+  await act(async () => {
+    await userEvent.keyboard('{PageUp}');
+  });
+  // Assert
+  expect(startupText).toContain('No tile selected');
+  expect([collapsedPosition.x, collapsedPosition.y]).toEqual([
+    expandedPosition.x,
+    expandedPosition.y,
+  ]);
+  expect(collapsedPosition.top).toBeGreaterThan(
+    page
+      .getByRole('button', { name: 'Fit map', exact: true })
+      .element()
+      .getBoundingClientRect().bottom,
+  );
+  expect(focusedAfterHide).toBe(true);
+  expect(hidden).toBe('false');
+  expect(toggle.element().getAttribute('aria-expanded')).toBe('true');
+  expect(emptyText).toContain('Empty tile');
+  expect(emptyText).toContain('Tile X 0 · Y 0 · Z 0');
+  expect(inspector.element().textContent).toContain('Tile X 0 · Y 0 · Z 1');
+  expect(document.activeElement).toBe(canvas.element());
+});
+
+it('Editor_NodeVisibilityCheckbox_HidesOnlyMarkersAndKeepsInspectionAcrossFragmentLoads', async () => {
+  // Arrange
+  const store = await mountFragment(createDecodedFixture());
+  const canvas = page.getByRole('img', { name: /TEST isometric map/ });
+  const checkbox = page.getByRole('checkbox', {
+    name: 'Show nodes',
+    exact: true,
+  });
+  const defaultChecked = checkbox.element().checked;
+  await clickTile(canvas, 1, 0, 0);
+  const model = store.getState().map;
+  const selection = store.getState().selection;
+  // Act
+  await act(async () => {
+    checkbox.element().focus();
+    await userEvent.keyboard(' ');
+  });
+  const hidden = store.getState().showNodes;
+  const inspectorText = page
+    .getByRole('complementary', { name: 'Route node inspector' })
+    .element().textContent;
+  const unchangedSelection = store.getState().selection;
+  const unchangedModel = store.getState().map;
+  await act(async () => {
+    await store.getState().openFragment('TEST');
+  });
+  const hiddenAfterLoad = checkbox.element().checked;
+  await clickTile(canvas, 1, 0, 0);
+  const inspectedWhileHidden = container.querySelectorAll(
+    'section[aria-label^="Node "]',
+  ).length;
+  await act(async () => {
+    await checkbox.click();
+  });
+  // Assert
+  expect(defaultChecked).toBe(true);
+  expect(hidden).toBe(false);
+  expect(unchangedSelection).toBe(selection);
+  expect(unchangedModel).toBe(model);
+  expect(inspectorText).toContain('3 nodes');
+  expect(hiddenAfterLoad).toBe(false);
+  expect(inspectedWhileHidden).toBe(3);
+  expect(checkbox.element().checked).toBe(true);
+  expect(store.getState().showNodes).toBe(true);
+});
+
+async function mountFragment(decoded, openFragment = true) {
   const store = createEditorStore(
     createEditor({ loadFragment: async () => decoded }),
   );
@@ -231,7 +349,9 @@ async function mountFragment(decoded) {
         <App store={store} />
       </StrictMode>,
     );
-    await store.getState().openFragment(decoded.id);
+    if (openFragment) {
+      await store.getState().openFragment(decoded.id);
+    }
   });
 
   return store;
@@ -239,6 +359,11 @@ async function mountFragment(decoded) {
 
 async function clickTile(canvas, x, y, z) {
   await act(async () => {
+    await Promise.all(
+      container
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished),
+    );
     await new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
     );

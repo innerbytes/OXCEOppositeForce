@@ -27,6 +27,8 @@ function EditorShell() {
   const commandCamera = useEditor((state) => state.commandCamera);
   const openFragment = useEditor((state) => state.openFragment);
   const loadCatalog = useEditor((state) => state.loadCatalog);
+  const inspectorOpen = useEditor((state) => state.inspectorOpen);
+  const setInspectorOpen = useEditor((state) => state.setInspectorOpen);
   const [showHelp, setShowHelp] = useState(false);
 
   return (
@@ -84,11 +86,11 @@ function EditorShell() {
                 >
                   <Icon name="down" />
                 </button>
-                <span>
-                  Level <strong>{map ? level + 1 : '—'}</strong>
+                <span title="Zero-based level (Z) / highest level">
+                  Level <strong>{map ? level : '—'}</strong>
                   <span className={styles.levelTotal}>
                     {' '}
-                    / {map?.levels || '—'}
+                    / {map ? map.levels - 1 : '—'}
                   </span>
                 </span>
                 <button
@@ -225,6 +227,16 @@ function EditorShell() {
               )}
             </div>
             <NodeInspector />
+            <button
+              className={`${styles.inspectorToggle} ${inspectorOpen ? '' : styles.inspectorClosed}`}
+              aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+              title={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+              aria-expanded={inspectorOpen}
+              aria-controls="node-inspector"
+              onClick={() => setInspectorOpen(!inspectorOpen)}
+            >
+              <Icon name="chevron" size={17} />
+            </button>
           </div>
         </main>
       </div>

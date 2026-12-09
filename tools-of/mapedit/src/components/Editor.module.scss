@@ -408,9 +408,31 @@
   background-size: 18px 18px;
 }
 .fragmentBody {
+  position: relative;
   display: flex;
   min-height: 0;
   min-width: 0;
+}
+.inspectorToggle {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #34434b;
+  border-radius: 4px;
+  background: #1b272e;
+  color: #bfd0d7;
+  &:hover {
+    background: #2a3a43;
+  }
+}
+.inspectorClosed svg {
+  transform: rotate(180deg);
 }
 .nodeLegend {
   position: absolute;
@@ -439,6 +461,17 @@
   height: 8px;
   display: inline-block;
   border-radius: 2px;
+}
+.nodeVisibility {
+  display: inline-flex;
+  align-items: center;
+  pointer-events: auto;
+  cursor: pointer;
+  input {
+    margin: 0;
+    accent-color: #9de0c2;
+    cursor: pointer;
+  }
 }
 .spawnMarker {
   background: #facc15;

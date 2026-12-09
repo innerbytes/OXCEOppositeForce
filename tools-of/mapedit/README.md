@@ -33,9 +33,9 @@ For the built viewer, run `pnpm build`, then `pnpm start` and open [localhost:30
 | Fit map         | Home / Fit map                                                               |
 | Clear selection | Escape                                                                       |
 
-Levels show the active floor and everything below it. Coordinates are zero-based, with Z = 0 at ground level. Focus the viewport to use its shortcuts.
+Level numbers start at 0 and match Z; the counter shows the current level / highest level (0/0 for one level, 0/1 for two). The view shows the active floor and everything below it. OXCE tile coordinates X, Y, Z are zero-based and local to the fragment, with Z = 0 at ground level. Focus the viewport to use its shortcuts.
 
-Active-floor node markers are yellow for spawn-capable nodes and deep blue for patrol-only nodes. Select their tile to inspect all its nodes on the right. A single spawn node shows its ID; `*2`, `*3`, etc. indicate multiple nodes on the same tile. Only selected markers pulse. Route warnings do not prevent terrain viewing. Custom mod spawn rules are not loaded.
+Active-floor node markers are yellow for spawn-capable nodes and deep blue for patrol-only nodes. Use the checked legend checkbox to hide/show markers; hidden nodes remain inspectable by selecting their tile. Select a node tile to inspect all its nodes on the right. The inspector stays open on empty tiles; use the floating top-right chevron to hide (>) or show (<) it at any time. Every single node shows its ID; `*2`, `*3`, etc. indicate multiple nodes on the same tile. Selected spawn markers cycle white → yellow → red → yellow → white; patrol markers cycle white → light blue → deep blue → violet → white. Route warnings do not prevent terrain viewing. Custom mod spawn rules are not loaded.
 
 Only one UFO installation is shown. Fragments without a verified terrain mapping are hidden from the catalog. TFTD and modded game installations are outside this version's supported data.
 

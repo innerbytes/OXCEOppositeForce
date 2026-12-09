@@ -82,7 +82,7 @@ it('Viewer_BuiltApplication_LoadsRealApiRendersAndSupportsKeyboard', async () =>
   });
   // Assert
   expect(await page.title()).toContain('Opposite Force');
-  expect(await canvas.getAttribute('aria-label')).toContain('level 2 of 2');
+  expect(await canvas.getAttribute('aria-label')).toContain('level 1 (Z 1)');
   expect(
     await page
       .getByRole('button', { name: 'Level up', exact: true })

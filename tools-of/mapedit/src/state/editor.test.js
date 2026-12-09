@@ -49,6 +49,7 @@ it('Store_NodeInspection_FollowsMouseKeyboardFloorAndFragmentSelectionWithoutCop
   const clicked = selectInspectedNodes(store.getState());
   store.getState().moveSelection(1, 0);
   const empty = selectInspectedNodes(store.getState());
+  const openOnEmpty = store.getState().inspectorOpen;
   store.getState().moveSelection(-1, 0);
   const keyboard = selectInspectedNodes(store.getState());
   store.getState().changeLevel(1);
@@ -62,8 +63,25 @@ it('Store_NodeInspection_FollowsMouseKeyboardFloorAndFragmentSelectionWithoutCop
   expect(keyboard).toBe(clicked);
   expect(floor).toBe(upper);
   expect(empty).toEqual([]);
+  expect(openOnEmpty).toBe(true);
   expect(cleared).toEqual([]);
   expect(selectInspectedNodes(store.getState())).toBe(cleared);
+  expect(store.getState().inspectorOpen).toBe(true);
+});
+
+it('Store_InspectorVisibility_CanOpenBeforeLoadingAndRemainsOpenWithoutSelection', () => {
+  // Arrange
+  const store = createEditorStore({});
+  const initial = store.getState().inspectorOpen;
+  // Act
+  store.getState().setInspectorOpen(true);
+  store.getState().selectTile(null);
+  const cleared = store.getState().inspectorOpen;
+  store.getState().setInspectorOpen(false);
+  // Assert
+  expect(initial).toBe(false);
+  expect(cleared).toBe(true);
+  expect(store.getState().inspectorOpen).toBe(false);
 });
 
 it('Store_FloorAndFragmentChanges_PreservesCoordinatesThenClearsSelection', async () => {

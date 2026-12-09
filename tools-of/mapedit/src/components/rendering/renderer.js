@@ -29,6 +29,7 @@ export function createMapRenderer(canvas, actions) {
   let lastFrame = 0;
   let lastTime = 0;
   let epoch = performance.now();
+  let selectionEpoch = epoch;
   let drag = null;
   let space = false;
   let fitted = true;
@@ -78,6 +79,15 @@ export function createMapRenderer(canvas, actions) {
 
       const changedMap = nextScene.map !== scene?.map;
       const changedLevel = nextScene.activeLevel !== scene?.activeLevel;
+      const changedVisibility =
+        (nextScene.showNodes ?? true) !== (scene?.showNodes ?? true);
+      const changedSelection = ['x', 'y', 'z'].some(
+        (axis) => nextScene.selection?.[axis] !== scene?.selection?.[axis],
+      );
+      if (changedMap || changedSelection) {
+        selectionEpoch = performance.now();
+      }
+
       scene = nextScene;
       if (changedMap) {
         releaseSprites();
@@ -92,7 +102,7 @@ export function createMapRenderer(canvas, actions) {
             part.frames.some((frame) => frame !== part.frames[0]),
         );
         fit();
-      } else if (fitted && changedLevel) {
+      } else if (fitted && (changedLevel || changedVisibility)) {
         fit();
       }
 
@@ -207,7 +217,7 @@ export function createMapRenderer(canvas, actions) {
     const pulsing = Boolean(scene.selection) && !reducedMotion.matches;
     if (dirty || (animated && frame !== lastFrame) || pulsing) {
       const start = performance.now();
-      draw(frame, Math.max(0, time - epoch));
+      draw(frame, Math.max(0, time - selectionEpoch));
       performance.measure('mapedit:draw', { start, end: performance.now() });
       if (performance.getEntriesByName('mapedit:draw').length > 500) {
         performance.clearMeasures('mapedit:draw');
@@ -249,7 +259,9 @@ export function createMapRenderer(canvas, actions) {
           const selected =
             selection?.x === x && selection?.y === y && selection?.z === z;
           const group =
-            z === activeLevel ? map.nodeTiles?.[`${x},${y},${z}`] : null;
+            scene.showNodes !== false && z === activeLevel
+              ? map.nodeTiles?.[`${x},${y},${z}`]
+              : null;
           const marker = {
             elapsed,
             animate: selected && !reducedMotion.matches,
@@ -257,9 +269,7 @@ export function createMapRenderer(canvas, actions) {
             label: group
               ? group.nodes.length > 1
                 ? `*${group.nodes.length}`
-                : group.hasSpawn
-                  ? group.nodes[0].id
-                  : undefined
+                : group.nodes[0].id
               : undefined,
           };
           drawPart(references[0], point, frame);

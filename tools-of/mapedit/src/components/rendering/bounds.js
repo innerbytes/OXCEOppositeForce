@@ -1,7 +1,13 @@
 import { projectTile } from './projection.js';
 import { getTileSelectorBounds } from './selector.js';
 
-export function getVisibleMapBounds({ map, assets, activeLevel, selection }) {
+export function getVisibleMapBounds({
+  map,
+  assets,
+  activeLevel,
+  selection,
+  showNodes = true,
+}) {
   const bounds = {
     left: -(map.height - 1) * 16,
     right: (map.width - 1) * 16 + 32,
@@ -13,7 +19,11 @@ export function getVisibleMapBounds({ map, assets, activeLevel, selection }) {
     for (let y = 0; y < map.height; y++) {
       for (let x = 0; x < map.width; x++) {
         const point = projectTile(x, y, z);
-        if (z === activeLevel && map.nodeTiles?.[`${x},${y},${z}`]) {
+        if (
+          showNodes &&
+          z === activeLevel &&
+          map.nodeTiles?.[`${x},${y},${z}`]
+        ) {
           includeSelector(point);
         }
 

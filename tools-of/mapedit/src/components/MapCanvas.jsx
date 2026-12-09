@@ -8,6 +8,8 @@ export function MapCanvas() {
   const assets = useEditor((state) => state.assets);
   const activeLevel = useEditor((state) => state.activeLevel);
   const selection = useEditor((state) => state.selection);
+  const showNodes = useEditor((state) => state.showNodes);
+  const setShowNodes = useEditor((state) => state.setShowNodes);
   const cameraCommand = useEditor((state) => state.cameraCommand);
   const selectTile = useEditor((state) => state.selectTile);
   const moveSelection = useEditor((state) => state.moveSelection);
@@ -32,8 +34,14 @@ export function MapCanvas() {
   }, [selectTile, moveSelection, changeLevel]);
 
   useEffect(() => {
-    renderer.current?.update({ map, assets, activeLevel, selection });
-  }, [map, assets, activeLevel, selection]);
+    renderer.current?.update({
+      map,
+      assets,
+      activeLevel,
+      selection,
+      showNodes,
+    });
+  }, [map, assets, activeLevel, selection, showNodes]);
   useEffect(() => {
     if (cameraCommand) {
       renderer.current?.command(cameraCommand.type);
@@ -47,7 +55,7 @@ export function MapCanvas() {
         className={styles.canvas}
         tabIndex={0}
         role="img"
-        aria-label={`${map.name} isometric map, level ${activeLevel + 1} of ${map.levels}. Click to select a tile, or use arrow keys. Selecting a node tile opens the read-only inspector. Page Up and Page Down change levels. WASD pans, plus and minus zoom, Home fits, and Escape clears selection.`}
+        aria-label={`${map.name} isometric map, level ${activeLevel} (Z ${activeLevel}), ${map.levels} levels total. Click to select a tile, or use arrow keys. Selecting a node tile opens the read-only inspector. Page Up and Page Down change levels. WASD pans, plus and minus zoom, Home fits, and Escape clears selection.`}
       >
         Your browser needs Canvas 2D support to display this map.
       </canvas>
@@ -59,6 +67,14 @@ export function MapCanvas() {
         SPACE + DRAG TO PAN <span>·</span> SCROLL TO ZOOM
       </div>
       <div className={styles.nodeLegend} aria-label="Node marker legend">
+        <label className={styles.nodeVisibility} title="Show nodes in viewport">
+          <input
+            type="checkbox"
+            checked={showNodes}
+            onChange={(event) => setShowNodes(event.target.checked)}
+          />
+          <span className={styles.srOnly}>Show nodes</span>
+        </label>
         <span>
           <i className={styles.spawnMarker} />
           Spawn

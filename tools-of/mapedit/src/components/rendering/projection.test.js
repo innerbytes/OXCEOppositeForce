@@ -20,3 +20,19 @@ it('Projection_ElevatedTileWithPanAndZoom_PicksOriginalCoordinates', () => {
   expect(selection).toEqual({ x: 7, y: 3, z: 2 });
   expect(outside).toBeNull();
 });
+
+it('Projection_OxceTileAxes_UsesRightDownXLeftDownYAndGroundBasedZ', () => {
+  // Arrange
+  const origin = [0, 0, 0];
+  // Act
+  const points = [origin, [1, 0, 0], [0, 1, 0], [0, 0, 1]].map((position) =>
+    projectTile(...position),
+  );
+  // Assert
+  expect(points).toEqual([
+    { x: 0, y: 0 },
+    { x: 16, y: 8 },
+    { x: -16, y: 8 },
+    { x: 0, y: -24 },
+  ]);
+});

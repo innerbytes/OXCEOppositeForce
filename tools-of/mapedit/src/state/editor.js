@@ -27,6 +27,8 @@ export function createEditorStore(editor) {
     error: null,
     activeLevel: 0,
     selection: null,
+    inspectorOpen: false,
+    showNodes: true,
     cameraCommand: null,
     loadCatalog() {
       if (pendingCatalog) {
@@ -79,18 +81,22 @@ export function createEditorStore(editor) {
       const level = Math.min(map.levels - 1, Math.max(0, activeLevel + delta));
       set({
         activeLevel: level,
-        selection: selection
-          ? editor.selectTile(map, { ...selection, z: level })
-          : null,
+        ...getSelectionUpdate(
+          get(),
+          selection ? editor.selectTile(map, { ...selection, z: level }) : null,
+        ),
       });
     },
     selectTile(coordinates) {
       const { map, activeLevel } = get();
-      set({
-        selection: coordinates
-          ? editor.selectTile(map, { ...coordinates, z: activeLevel })
-          : null,
-      });
+      set(
+        getSelectionUpdate(
+          get(),
+          coordinates
+            ? editor.selectTile(map, { ...coordinates, z: activeLevel })
+            : null,
+        ),
+      );
     },
     moveSelection(dx, dy) {
       const { map, selection, activeLevel } = get();
@@ -112,7 +118,18 @@ export function createEditorStore(editor) {
           (selection?.y ?? Math.floor(map.height / 2)) + dy,
         ),
       );
-      set({ selection: editor.selectTile(map, { x, y, z: activeLevel }) });
+      set(
+        getSelectionUpdate(
+          get(),
+          editor.selectTile(map, { x, y, z: activeLevel }),
+        ),
+      );
+    },
+    setInspectorOpen(open) {
+      set({ inspectorOpen: open });
+    },
+    setShowNodes(showNodes) {
+      set({ showNodes });
     },
     commandCamera(type) {
       set((state) => ({
@@ -123,4 +140,13 @@ export function createEditorStore(editor) {
       }));
     },
   }));
+}
+
+function getSelectionUpdate(state, selection) {
+  return {
+    selection,
+    inspectorOpen:
+      state.inspectorOpen ||
+      selectInspectedNodes({ map: state.map, selection }).length > 0,
+  };
 }

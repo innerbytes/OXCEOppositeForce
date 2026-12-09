@@ -1,9 +1,30 @@
 const lineWidth = 2;
 const baseColor = [252, 120, 120];
 const colors = {
-  selection: { base: baseColor, light: [255, 255, 255], steady: 1 },
-  spawn: { base: [250, 204, 21], light: [255, 244, 153], steady: 0 },
-  patrol: { base: [30, 64, 175], light: [96, 165, 250], steady: 0 },
+  selection: {
+    steady: [255, 255, 255],
+    cycle: [baseColor, [255, 255, 255], baseColor],
+  },
+  spawn: {
+    steady: [250, 204, 21],
+    cycle: [
+      [255, 255, 255],
+      [250, 204, 21],
+      [239, 68, 68],
+      [250, 204, 21],
+      [255, 255, 255],
+    ],
+  },
+  patrol: {
+    steady: [30, 64, 175],
+    cycle: [
+      [255, 255, 255],
+      [96, 165, 250],
+      [30, 64, 175],
+      [167, 86, 255],
+      [255, 255, 255],
+    ],
+  },
 };
 const pulseDuration = 2000;
 const backPaths = [
@@ -53,13 +74,7 @@ export function drawTileSelector(
   point,
   { front, elapsed, animate = true, kind = 'selection', label },
 ) {
-  const palette = colors[kind];
-  const blend = animate
-    ? (1 - Math.cos((elapsed / pulseDuration) * Math.PI * 2)) / 2
-    : palette.steady;
-  const color = palette.base.map((channel, index) =>
-    Math.round(channel + (palette.light[index] - channel) * blend),
-  );
+  const color = getColor(colors[kind], elapsed, animate);
   context.save();
   context.translate(point.x, point.y);
   context.strokeStyle = `rgb(${color.join(', ')})`;
@@ -102,4 +117,19 @@ export function getTileSelectorBounds(point) {
     top: point.y + outlineBounds.top,
     bottom: point.y + outlineBounds.bottom,
   };
+}
+
+function getColor(palette, elapsed, animate) {
+  if (!animate) {
+    return palette.steady;
+  }
+
+  const phase =
+    ((elapsed % pulseDuration) / pulseDuration) * (palette.cycle.length - 1);
+  const step = Math.floor(phase);
+  const blend = (1 - Math.cos((phase - step) * Math.PI)) / 2;
+
+  return palette.cycle[step].map((channel, index) =>
+    Math.round(channel + (palette.cycle[step + 1][index] - channel) * blend),
+  );
 }

@@ -4,32 +4,45 @@ import styles from './NodeInspector.module.scss';
 
 export function NodeInspector() {
   const nodes = useEditor(selectInspectedNodes);
-  if (!nodes.length) {
-    return null;
-  }
-
-  const { x, y, z } = nodes[0];
+  const selection = useEditor((state) => state.selection);
+  const open = useEditor((state) => state.inspectorOpen);
 
   return (
-    <aside
-      className={styles.inspector}
-      aria-label="Route node inspector"
-      tabIndex={0}
+    <div
+      className={`${styles.drawer} ${open ? styles.open : ''}`}
+      inert={!open}
+      aria-hidden={!open}
     >
-      <header className={styles.heading}>
-        <span>READ ONLY · ROUTE NODES</span>
-        <h2>
-          Tile X {x} · Y {y}
-        </h2>
-        <p>
-          Level {z + 1} (Z {z}) · {nodes.length}{' '}
-          {nodes.length === 1 ? 'node' : 'nodes'}
-        </p>
-      </header>
-      {nodes.map((node) => (
-        <NodeDetails key={node.id} node={node} />
-      ))}
-    </aside>
+      <aside
+        id="node-inspector"
+        className={styles.inspector}
+        aria-label="Route node inspector"
+        tabIndex={0}
+      >
+        <header className={styles.heading}>
+          <span>READ ONLY · ROUTE NODES</span>
+          <h2>
+            Tile X {selection?.x ?? '—'} · Y {selection?.y ?? '—'} · Z{' '}
+            {selection?.z ?? '—'}
+          </h2>
+          {selection && (
+            <p>
+              {nodes.length} {nodes.length === 1 ? 'node' : 'nodes'}
+            </p>
+          )}
+        </header>
+        {nodes.map((node) => (
+          <NodeDetails key={node.id} node={node} />
+        ))}
+        {!nodes.length && (
+          <p className={styles.empty}>
+            {selection
+              ? 'Empty tile — no route nodes.'
+              : 'No tile selected. Select a tile in the viewport to inspect it.'}
+          </p>
+        )}
+      </aside>
+    </div>
   );
 }
 
@@ -43,12 +56,6 @@ function NodeDetails({ node }) {
       <dl className={styles.properties}>
         <dt>ID</dt>
         <dd>{node.id}</dd>
-        <dt>Position</dt>
-        <dd>
-          X {node.x} · Y {node.y} · Z {node.z}
-        </dd>
-        <dt>Floor</dt>
-        <dd>Level {node.z + 1} (ground is Level 1)</dd>
         <dt>Spawn</dt>
         <dd>{node.hasSpawn ? 'Spawn-capable' : 'Patrol only'}</dd>
         <dt>Spawn priority</dt>
