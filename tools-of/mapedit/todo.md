@@ -2,12 +2,9 @@
 
 ## Base editor functionality
 
-- [ ] Visualize spawn points and their inspector
+- [x] Visualize spawn points and their inspector
   - each spawn point displays as its own colored cursor with id number
   - clicking on it shows inspector panel with id and other editor properties (connections, etc). Beware here to show the OXCE supported properties, not limit to the vanilla editor ones.
-- [ ] Visualize the nav nodes and their inspector
-  - can show connections lines. Can be toggled on and off
-  - for the sides connection lines the NWSE directions should be indicated too for each fragment. Make sure the arrow keys navigation matches the indicated directions.
 - [ ] Add custom spawn points and edit their properties
   - those spawn points show with different colors and can be edited
   - node connections editing for the custom spawn points is not needed

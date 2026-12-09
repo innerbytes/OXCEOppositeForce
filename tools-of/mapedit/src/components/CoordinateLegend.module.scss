@@ -1,9 +1,9 @@
 .legend {
   position: absolute;
   top: 16px;
-  right: 16px;
+  right: var(--coordinate-legend-right, 16px);
   width: 200px;
-  max-width: calc(100% - 32px);
+  max-width: calc(100% - var(--coordinate-legend-right, 16px) - 16px);
   pointer-events: none;
   user-select: none;
   > svg {

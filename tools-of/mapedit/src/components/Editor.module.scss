@@ -412,6 +412,10 @@
   display: flex;
   min-height: 0;
   min-width: 0;
+
+  &:has(.inspectorClosed) {
+    --coordinate-legend-right: 52px;
+  }
 }
 .inspectorToggle {
   position: absolute;
