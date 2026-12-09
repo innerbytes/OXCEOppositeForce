@@ -35,10 +35,14 @@ Module entities order:
 
 ## README file
 
-The `README.md` file should provide an overview of the map editor, including its purpose, installation instructions, usage guidelines, and any relevant references or links for further information.
-
+The `README.md` file should provide the following: 
+- short section about the purpose of the map editor, where it loads data from, where it saves the data. 
+- Run and test instructions
 - Keep the readme file up to date, short and concise, focus on experienced user / developers who are familiar with the map editor.
+
+Do not include:
 - The readme is about usage only. Never leak any implementation details or internal logic in the `README.md` file.
+- Do not include any concrete features of the map editor, help how to use it, hot keys, etc. All this help should be part of editor UI, not the README file.
 
 ## References
 
