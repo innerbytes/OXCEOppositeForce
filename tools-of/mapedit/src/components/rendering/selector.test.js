@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { drawTileSelector, getTileSelectorBounds } from './selector.js';
 
 it('Selector_ElapsedTime_TransitionsFromOriginalRedToWhiteAndBack', () => {
@@ -65,6 +65,58 @@ it('Selector_ReducedMotion_UsesSteadyHighContrastWhite', () => {
   // Assert
   expect(readPixel(canvas, 16, 22, 8)).toEqual([255, 255, 255, 255]);
 });
+
+it.each([
+  ['spawn', [250, 204, 21, 255], [255, 244, 153, 255]],
+  ['patrol', [30, 64, 175, 255], [96, 165, 250, 255]],
+])(
+  'Selector_Node_%s_IsStaticUntilSelectedAndRetainsItsColorWhenPulsing',
+  (kind, base, light) => {
+    // Arrange
+    const { canvas, context } = createCanvas(8);
+    const draw = (elapsed, animate) => {
+      context.clearRect(-2, -2, 40, 48);
+      drawTileSelector(
+        context,
+        { x: 0, y: 0 },
+        { front: true, elapsed, animate, kind },
+      );
+
+      return readPixel(canvas, 16, 22, 8);
+    };
+
+    // Act
+    const idle = [draw(0, false), draw(1000, false)];
+    const pulse = [draw(0, true), draw(1000, true), draw(2000, true)];
+    // Assert
+    expect(idle).toEqual([base, base]);
+    expect(pulse).toEqual([base, light, base]);
+  },
+);
+
+it.each(['0', '*2', '*3', '250'])(
+  'Selector_Label_%s_DrawsTextOnlyInTheFrontPass',
+  (label) => {
+    // Arrange
+    const { context } = createCanvas(4);
+    const fill = vi.spyOn(context, 'fillText');
+    // Act
+    drawTileSelector(
+      context,
+      { x: 0, y: 0 },
+      { front: false, elapsed: 0, kind: 'spawn', label, animate: false },
+    );
+    const backCalls = fill.mock.calls.length;
+    drawTileSelector(
+      context,
+      { x: 0, y: 0 },
+      { front: true, elapsed: 0, kind: 'spawn', label, animate: false },
+    );
+    // Assert
+    expect(backCalls).toBe(0);
+    expect(fill).toHaveBeenCalledExactlyOnceWith(label, 16, 9.5);
+  },
+);
 
 function createCanvas(zoom) {
   const canvas = document.createElement('canvas');

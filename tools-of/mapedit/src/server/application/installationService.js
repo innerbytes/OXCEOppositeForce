@@ -28,7 +28,9 @@ export async function discoverInstallation(configurationFile) {
     for (const folder of directories) {
       const directory = folder.name.toUpperCase();
       if (
-        !['MAPS', 'TERRAIN', 'GEODATA', 'UFOGRAPH'].includes(directory) ||
+        !['MAPS', 'ROUTES', 'TERRAIN', 'GEODATA', 'UFOGRAPH'].includes(
+          directory,
+        ) ||
         !folder.isDirectory()
       ) {
         continue;
@@ -44,6 +46,7 @@ export async function discoverInstallation(configurationFile) {
         const relative = `${directory}/${file.name.toUpperCase()}`;
         if (
           !/\.(MAP|MCD|PCK|TAB)$/.test(relative) &&
+          !/^ROUTES\/[^/]+\.RMP$/.test(relative) &&
           relative !== 'GEODATA/PALETTES.DAT'
         ) {
           continue;

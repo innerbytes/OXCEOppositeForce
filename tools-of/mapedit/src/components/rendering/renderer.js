@@ -239,7 +239,7 @@ export function createMapRenderer(canvas, actions) {
             screenX > width ||
             screenX + 32 * camera.zoom < 0 ||
             screenY - spriteOffset * camera.zoom > height ||
-            screenY + 40 * camera.zoom < 0
+            screenY + 41 * camera.zoom < 0
           ) {
             continue;
           }
@@ -248,23 +248,35 @@ export function createMapRenderer(canvas, actions) {
           const references = map.tiles.subarray(offset, offset + 4);
           const selected =
             selection?.x === x && selection?.y === y && selection?.z === z;
+          const group =
+            z === activeLevel ? map.nodeTiles?.[`${x},${y},${z}`] : null;
+          const marker = {
+            elapsed,
+            animate: selected && !reducedMotion.matches,
+            kind: group ? (group.hasSpawn ? 'spawn' : 'patrol') : 'selection',
+            label: group
+              ? group.nodes.length > 1
+                ? `*${group.nodes.length}`
+                : group.hasSpawn
+                  ? group.nodes[0].id
+                  : undefined
+              : undefined,
+          };
           drawPart(references[0], point, frame);
-          if (selected) {
+          if (selected || group) {
             drawTileSelector(context, point, {
+              ...marker,
               front: false,
-              elapsed,
-              animate: !reducedMotion.matches,
             });
           }
 
           drawPart(references[1], point, frame);
           drawPart(references[2], point, frame, references[1] !== 0);
           drawPart(references[3], point, frame);
-          if (selected) {
+          if (selected || group) {
             drawTileSelector(context, point, {
+              ...marker,
               front: true,
-              elapsed,
-              animate: !reducedMotion.matches,
             });
           }
         }

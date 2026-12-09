@@ -1,4 +1,5 @@
 import { decodeMap, decodeMcd, decodePck, decodeUfoPalette } from './decode.js';
+import { decodeRmp } from './routes.js';
 
 /** Supplies decoded plain data to the application over a configurable REST endpoint. */
 export function createHttpRepository({
@@ -37,12 +38,13 @@ export function createHttpRepository({
     },
     async loadFragment(id) {
       const manifest = await json(`/game/fragments/${encodeURIComponent(id)}`);
-      const [map, terrainSets, palette] = await Promise.all([
+      const [map, terrainSets, palette, routes] = await Promise.all([
         bytes(manifest.map).then(decodeMap),
         Promise.all(manifest.terrainSets.map(terrain)),
         cached(`palette:${manifest.palette}`, async () =>
           decodeUfoPalette(await bytes(manifest.palette)),
         ),
+        loadRoutes(manifest.routes),
       ]);
 
       return {
@@ -51,9 +53,28 @@ export function createHttpRepository({
         map,
         terrainSets,
         palette,
+        ...routes,
       };
     },
   };
+
+  async function loadRoutes(id) {
+    if (!id) {
+      return {
+        routes: [],
+        routeDiagnostics: ['No RMP route file is available for this fragment.'],
+      };
+    }
+
+    try {
+      return { routes: decodeRmp(await bytes(id)), routeDiagnostics: [] };
+    } catch (error) {
+      return {
+        routes: [],
+        routeDiagnostics: [`Route nodes unavailable: ${error.message}`],
+      };
+    }
+  }
 
   async function read(url, format) {
     const response = await request(url);

@@ -7,6 +7,7 @@ export const Fragment = {
       id: Id.create(z),
       name: z.string(),
       map: Id.create(z),
+      routes: Id.create(z).nullable(),
       palette: Id.create(z),
       terrainSets: z.array(TerrainSet.create(z)),
     });

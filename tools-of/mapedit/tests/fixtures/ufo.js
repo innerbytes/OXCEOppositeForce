@@ -29,6 +29,7 @@ export function createBinaryFixture() {
   ]);
   const files = new Map([
     ['MAPS/UFO1A.MAP', map],
+    ['ROUTES/UFO1A.RMP', encodeRoutes(createRouteRecords())],
     ['TERRAIN/BLANKS.MCD', blankMcd],
     ['TERRAIN/BLANKS.PCK', blankSet.pck],
     ['TERRAIN/BLANKS.TAB', blankSet.tab],
@@ -73,7 +74,53 @@ export function createDecodedFixture() {
       },
     ],
     palette: new Uint8Array(1024),
+    routes: createRouteRecords(),
   };
+}
+
+export function createRouteRecords() {
+  return Array.from({ length: 5 }, (_, id) => ({
+    id,
+    x: 1,
+    y: 0,
+    fileLevel: id < 3 ? 1 : 0,
+    unused: 0,
+    links: [0, 251, 252, 253, 254].map((target) => ({
+      target,
+      unused: [0, 0],
+    })),
+    type: id === 0 ? 3 : 0,
+    rank: id === 0 ? 4 : 0,
+    patrolPriority: 7,
+    reserved: id === 0 ? 5 : 0,
+    spawnPriority: id === 0 ? 3 : id === 2 ? 1 : 0,
+  }));
+}
+
+export function encodeRoutes(records) {
+  const bytes = new Uint8Array(records.length * 24);
+  records.forEach((record, id) => {
+    const offset = id * 24;
+    bytes.set(
+      [record.y, record.x, record.fileLevel, record.unused ?? 0],
+      offset,
+    );
+    record.links.forEach((link, slot) =>
+      bytes.set([link.target, ...link.unused], offset + 4 + slot * 3),
+    );
+    bytes.set(
+      [
+        record.type,
+        record.rank,
+        record.patrolPriority,
+        record.reserved,
+        record.spawnPriority,
+      ],
+      offset + 19,
+    );
+  });
+
+  return bytes;
 }
 
 function encodeSprites(sprites) {

@@ -40,6 +40,7 @@ export function getFragment(id) {
     id: fragment.id,
     name: fragment.name,
     map: asset(`MAPS/${fragment.id}.MAP`),
+    routes: installation.files.get(`ROUTES/${fragment.id}.RMP`)?.id ?? null,
     terrainSets: ['BLANKS', ...fragment.terrains].map((name) => ({
       name,
       mcd: asset(`TERRAIN/${name}.MCD`),

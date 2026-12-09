@@ -1,5 +1,15 @@
 import { createStore } from 'zustand/vanilla';
 
+const emptyNodes = Object.freeze([]);
+
+/** Derives inspection from tile selection without introducing another selection state. */
+export function selectInspectedNodes({ map, selection }) {
+  return selection
+    ? (map?.nodeTiles?.[`${selection.x},${selection.y},${selection.z}`]
+        ?.nodes ?? emptyNodes)
+    : emptyNodes;
+}
+
 /** Owns the current domain model and coordinates UI state around the injected application API. */
 export function createEditorStore(editor) {
   let latestLoad = 0;

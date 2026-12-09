@@ -208,6 +208,7 @@ it('GameController_Fragment_ValidId_PassesIdAndReturnsManifest', async () => {
     id: 'UFO_110',
     name: 'UFO_110',
     map: 'map_asset',
+    routes: 'routes_asset',
     palette: 'palette_asset',
     terrainSets: [
       {

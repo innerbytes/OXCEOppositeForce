@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createEditorStore } from './editor.js';
+import { createEditorStore, selectInspectedNodes } from './editor.js';
 
 it('Store_OverlappingLoads_PublishesOnlyLatestResultAndError', async () => {
   // Arrange
@@ -26,6 +26,44 @@ it('Store_OverlappingLoads_PublishesOnlyLatestResultAndError', async () => {
     loading: false,
     error: null,
   });
+});
+
+it('Store_NodeInspection_FollowsMouseKeyboardFloorAndFragmentSelectionWithoutCopyingNodes', async () => {
+  // Arrange
+  const ground = Object.freeze([{ id: 0 }, { id: 1 }, { id: 2 }]);
+  const upper = Object.freeze([{ id: 3 }, { id: 4 }]);
+  const map = {
+    id: 'A',
+    width: 3,
+    height: 1,
+    levels: 2,
+    nodeTiles: { '1,0,0': { nodes: ground }, '1,0,1': { nodes: upper } },
+  };
+  const store = createEditorStore({
+    loadFragment: async () => ({ map, assets: {} }),
+    selectTile: (_map, coordinates) => ({ ...coordinates }),
+  });
+  await store.getState().openFragment('A');
+  // Act
+  store.getState().selectTile({ x: 1, y: 0 });
+  const clicked = selectInspectedNodes(store.getState());
+  store.getState().moveSelection(1, 0);
+  const empty = selectInspectedNodes(store.getState());
+  store.getState().moveSelection(-1, 0);
+  const keyboard = selectInspectedNodes(store.getState());
+  store.getState().changeLevel(1);
+  const floor = selectInspectedNodes(store.getState());
+  store.getState().selectTile(null);
+  const cleared = selectInspectedNodes(store.getState());
+  store.getState().selectTile({ x: 1, y: 0 });
+  await store.getState().openFragment('B');
+  // Assert
+  expect(clicked).toBe(ground);
+  expect(keyboard).toBe(clicked);
+  expect(floor).toBe(upper);
+  expect(empty).toEqual([]);
+  expect(cleared).toEqual([]);
+  expect(selectInspectedNodes(store.getState())).toBe(cleared);
 });
 
 it('Store_FloorAndFragmentChanges_PreservesCoordinatesThenClearsSelection', async () => {

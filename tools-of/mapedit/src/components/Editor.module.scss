@@ -398,12 +398,76 @@
   margin: 0 6px;
 }
 .viewport {
+  flex: 1;
+  min-width: 0;
   position: relative;
   overflow: hidden;
   min-height: 0;
   background-color: #10181c;
   background-image: radial-gradient(#4c62652c 0.6px, transparent 0.6px);
   background-size: 18px 18px;
+}
+.fragmentBody {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+}
+.nodeLegend {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 16px;
+  max-width: calc(100% - 32px);
+  padding: 8px 10px;
+  background: #10181cdd;
+  border: 1px solid #2a363d;
+  border-radius: 4px;
+  color: #a7bac3;
+  font-size: 0.6875rem;
+  pointer-events: none;
+  span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+}
+.spawnMarker,
+.patrolMarker {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  border-radius: 2px;
+}
+.spawnMarker {
+  background: #facc15;
+}
+.patrolMarker {
+  background: #1e40af;
+  border: 1px solid #608aff;
+}
+.routeWarnings {
+  position: absolute;
+  top: 62px;
+  left: 16px;
+  max-width: min(440px, calc(100% - 32px));
+  max-height: 40%;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid #8e733c;
+  border-radius: 4px;
+  background: #1d211bee;
+  color: #e2bd82;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  summary {
+    cursor: pointer;
+  }
+  ul {
+    padding-left: 18px;
+    margin-bottom: 0;
+  }
 }
 .canvasWrap {
   position: absolute;

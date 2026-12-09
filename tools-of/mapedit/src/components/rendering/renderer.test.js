@@ -54,6 +54,83 @@ it('Renderer_SelectionFrame_OccludesBackAndDrawsFrontOverObject', async () => {
   expect(visibleFront[2]).toBeGreaterThanOrEqual(120);
 });
 
+it('Renderer_NodeSelection_UsesColoredOcclusionPassesAndStopsPulsingAfterClearing', () => {
+  // Arrange
+  const clock = createAnimationClock();
+  const { canvas, renderer } = setupRenderer();
+  const scene = createScene();
+  scene.map.nodeTiles = {
+    '0,0,0': { hasSpawn: true, nodes: [{ id: 0 }, { id: 1 }, { id: 2 }] },
+  };
+  const labels = vi.spyOn(canvas.getContext('2d'), 'fillText');
+  renderer.update(scene);
+  // Act
+  clock.advance(0);
+  const idle = [...readMapPixel(canvas, 16, 22)];
+  const idleQueue = clock.queue.size;
+  renderer.update({ ...scene, selection: { x: 0, y: 0, z: 0 } });
+  clock.advance(1000);
+  const selected = [...readMapPixel(canvas, 16, 22)];
+  const hiddenBack = [...readMapPixel(canvas, 10, 29.5)];
+  renderer.update(scene);
+  clock.advance(1016);
+  // Assert
+  expect(idle).toEqual([250, 204, 21, 255]);
+  expect(idleQueue).toBe(0);
+  expect(selected).toEqual([255, 244, 153, 255]);
+  expect(hiddenBack).toEqual([0, 255, 0, 255]);
+  expect([...readMapPixel(canvas, 16, 22)]).toEqual(idle);
+  expect(labels.mock.calls.every(([label]) => label === '*3')).toBe(true);
+  expect(labels).toHaveBeenCalled();
+  expect(clock.queue.size).toBe(0);
+});
+
+it('Renderer_NodeFloors_HidesLowerMarkersAndLabelsOnlyTheActiveFloor', () => {
+  // Arrange
+  const clock = createAnimationClock();
+  const { canvas, renderer } = setupRenderer();
+  const scene = createScene();
+  scene.map.levels = 2;
+  scene.map.tiles = new Uint8Array([2, 0, 0, 0, 0, 0, 0, 0]);
+  scene.map.nodeTiles = {
+    '0,0,0': { hasSpawn: true, nodes: [{ id: 9 }] },
+    '0,0,1': { hasSpawn: false, nodes: [{ id: 10 }, { id: 11 }] },
+  };
+  const labels = vi.spyOn(canvas.getContext('2d'), 'fillText');
+  renderer.update(scene);
+  clock.advance(0);
+  const groundLabels = labels.mock.calls.map(([label]) => label);
+  const fitted = getPaintedBounds(canvas);
+  labels.mockClear();
+  // Act
+  renderer.update({ ...scene, activeLevel: 1 });
+  clock.advance(16);
+  // Assert
+  expect(groundLabels).toEqual(['9']);
+  expect(fitted.top).toBeGreaterThanOrEqual(7);
+  expect(countColor(canvas, 250, 204, 21)).toBe(0);
+  expect(countColor(canvas, 30, 64, 175)).toBeGreaterThan(0);
+  expect(labels.mock.calls.map(([label]) => label)).toEqual(['*2']);
+});
+
+it('Renderer_ReducedMotion_NodeSelectionKeepsItsBaseColorWithoutSchedulingAnimation', () => {
+  // Arrange
+  vi.spyOn(window, 'matchMedia').mockReturnValue({
+    matches: true,
+    addEventListener: () => {},
+  });
+  const clock = createAnimationClock();
+  const { canvas, renderer } = setupRenderer();
+  const scene = createScene();
+  scene.map.nodeTiles = { '0,0,0': { hasSpawn: false, nodes: [{ id: 0 }] } };
+  // Act
+  renderer.update({ ...scene, selection: { x: 0, y: 0, z: 0 } });
+  clock.advance(1000);
+  // Assert
+  expect([...readMapPixel(canvas, 16, 22)]).toEqual([30, 64, 175, 255]);
+  expect(clock.queue.size).toBe(0);
+});
+
 it('Renderer_DifferentRefreshRates_UsesSameElapsedTimeAnimationPhase', () => {
   // Arrange
   const queue = new Map();
@@ -301,6 +378,29 @@ function setupRenderer(width = 400, height = 300) {
   });
 
   return { canvas, renderer, actions };
+}
+
+function createAnimationClock() {
+  const queue = new Map();
+  let sequence = 0;
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    queue.set(++sequence, callback);
+
+    return sequence;
+  });
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) =>
+    queue.delete(id),
+  );
+
+  return {
+    queue,
+    advance(time) {
+      const callbacks = [...queue.values()];
+      queue.clear();
+      callbacks.forEach((callback) => callback(time));
+    },
+  };
 }
 
 function createActions() {

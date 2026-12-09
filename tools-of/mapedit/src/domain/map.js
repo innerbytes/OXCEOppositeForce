@@ -1,5 +1,14 @@
+import { createRouteModel } from './routes.js';
+
 /** Interprets decoded terrain references as a domain map. Input data is never modified. */
-export function createMapModel({ id, name, map, terrainSets }) {
+export function createMapModel({
+  id,
+  name,
+  map,
+  terrainSets,
+  routes = [],
+  routeDiagnostics = [],
+}) {
   const { width, height, levels, tiles } = map;
   if (
     !Number.isInteger(width) ||
@@ -44,7 +53,16 @@ export function createMapModel({ id, name, map, terrainSets }) {
     }
   }
 
-  return { id, name, width, height, levels, tiles, parts };
+  return {
+    id,
+    name,
+    width,
+    height,
+    levels,
+    tiles,
+    parts,
+    ...createRouteModel(routes, map, routeDiagnostics),
+  };
 }
 
 export function getTileParts(map, x, y, z) {

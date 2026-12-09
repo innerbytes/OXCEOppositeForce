@@ -3,6 +3,7 @@ import { EditorContext, useEditor } from './editorContext.js';
 import { Catalog } from './Catalog.jsx';
 import { MapCanvas } from './MapCanvas.jsx';
 import { Icon } from './Icon.jsx';
+import { NodeInspector } from './NodeInspector.jsx';
 import styles from './Editor.module.scss';
 
 export function App({ store }) {
@@ -130,97 +131,100 @@ function EditorShell() {
               </button>
             </div>
           </div>
-          <div className={styles.viewport} aria-busy={loading}>
-            {map && <MapCanvas key={map.id} />}
-            {!map && (
-              <div className={styles.emptyState}>
-                {loading ? (
-                  <>
-                    <div className={styles.spinner} />
-                    <span className={styles.eyebrow}>
-                      READING ORIGINAL GAME DATA
-                    </span>
-                    <h2>Opening {activeId}</h2>
-                    <p>Preparing terrain and sprites…</p>
-                  </>
-                ) : error || catalogError ? (
-                  <>
-                    <div className={styles.emptyIcon}>
-                      <Icon name="folder" size={34} />
-                    </div>
-                    <h2>
-                      {catalogError
-                        ? 'Game data unavailable'
-                        : 'Preview unavailable'}
-                    </h2>
-                    <p role="alert">{error || catalogError}</p>
-                    <button
-                      className={styles.button}
-                      onClick={() =>
-                        catalogError ? loadCatalog() : openFragment(activeId)
-                      }
-                    >
-                      Try again
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <div className={styles.emptyIcon}>
-                      <Icon name="map" size={46} />
-                    </div>
-                    <span className={styles.eyebrow}>
-                      THE ORIGINAL BATTLEFIELD
-                    </span>
-                    <h2>Every tile tells a story.</h2>
-                    <p>
-                      Open a fragment from the catalog to explore its terrain,
-                      <br />
-                      move between levels, and inspect individual tiles.
-                    </p>
-                    <span className={styles.emptyNote}>
-                      <Icon name="crosshair" size={15} />
-                      Original sprites. Original palette. Pixel for pixel.
-                    </span>
-                  </>
-                )}
-              </div>
-            )}
-            {showHelp && (
-              <section
-                className={styles.helpPanel}
-                aria-label="Keyboard shortcuts"
-              >
-                <div className={styles.helpTitle}>
-                  <h2>Viewport controls</h2>
-                  <button
-                    className={styles.iconButton}
-                    aria-label="Close shortcuts"
-                    onClick={() => setShowHelp(false)}
-                  >
-                    <Icon name="close" />
-                  </button>
+          <div className={styles.fragmentBody}>
+            <div className={styles.viewport} aria-busy={loading}>
+              {map && <MapCanvas key={map.id} />}
+              {!map && (
+                <div className={styles.emptyState}>
+                  {loading ? (
+                    <>
+                      <div className={styles.spinner} />
+                      <span className={styles.eyebrow}>
+                        READING ORIGINAL GAME DATA
+                      </span>
+                      <h2>Opening {activeId}</h2>
+                      <p>Preparing terrain and sprites…</p>
+                    </>
+                  ) : error || catalogError ? (
+                    <>
+                      <div className={styles.emptyIcon}>
+                        <Icon name="folder" size={34} />
+                      </div>
+                      <h2>
+                        {catalogError
+                          ? 'Game data unavailable'
+                          : 'Preview unavailable'}
+                      </h2>
+                      <p role="alert">{error || catalogError}</p>
+                      <button
+                        className={styles.button}
+                        onClick={() =>
+                          catalogError ? loadCatalog() : openFragment(activeId)
+                        }
+                      >
+                        Try again
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <div className={styles.emptyIcon}>
+                        <Icon name="map" size={46} />
+                      </div>
+                      <span className={styles.eyebrow}>
+                        THE ORIGINAL BATTLEFIELD
+                      </span>
+                      <h2>Every tile tells a story.</h2>
+                      <p>
+                        Open a fragment from the catalog to explore its terrain,
+                        <br />
+                        move between levels, and inspect individual tiles.
+                      </p>
+                      <span className={styles.emptyNote}>
+                        <Icon name="crosshair" size={15} />
+                        Original sprites. Original palette. Pixel for pixel.
+                      </span>
+                    </>
+                  )}
                 </div>
-                <dl>
-                  <dt>Select tile</dt>
-                  <dd>Click / arrow keys</dd>
-                  <dt>Change level</dt>
-                  <dd>Page Up / Page Down</dd>
-                  <dt>Pan</dt>
-                  <dd>W A S D / middle-drag</dd>
-                  <dt>Pan with mouse</dt>
-                  <dd>Space + left-drag</dd>
-                  <dt>Zoom</dt>
-                  <dd>Scroll / + / −</dd>
-                  <dt>Fit map</dt>
-                  <dd>Home</dd>
-                  <dt>Clear selection</dt>
-                  <dd>Escape</dd>
-                  <dt>Browse catalog</dt>
-                  <dd>Arrow keys / Enter</dd>
-                </dl>
-                <p>Focus the viewport to use its shortcuts.</p>
-              </section>
-            )}
+              )}
+              {showHelp && (
+                <section
+                  className={styles.helpPanel}
+                  aria-label="Keyboard shortcuts"
+                >
+                  <div className={styles.helpTitle}>
+                    <h2>Viewport controls</h2>
+                    <button
+                      className={styles.iconButton}
+                      aria-label="Close shortcuts"
+                      onClick={() => setShowHelp(false)}
+                    >
+                      <Icon name="close" />
+                    </button>
+                  </div>
+                  <dl>
+                    <dt>Select tile</dt>
+                    <dd>Click / arrow keys</dd>
+                    <dt>Change level</dt>
+                    <dd>Page Up / Page Down</dd>
+                    <dt>Pan</dt>
+                    <dd>W A S D / middle-drag</dd>
+                    <dt>Pan with mouse</dt>
+                    <dd>Space + left-drag</dd>
+                    <dt>Zoom</dt>
+                    <dd>Scroll / + / −</dd>
+                    <dt>Fit map</dt>
+                    <dd>Home</dd>
+                    <dt>Clear selection</dt>
+                    <dd>Escape</dd>
+                    <dt>Browse catalog</dt>
+                    <dd>Arrow keys / Enter</dd>
+                  </dl>
+                  <p>Focus the viewport to use its shortcuts.</p>
+                </section>
+              )}
+            </div>
+            <NodeInspector />
           </div>
         </main>
       </div>

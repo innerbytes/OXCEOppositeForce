@@ -15,6 +15,7 @@ it('Repository_RepeatedFragmentLoads_DecodesDataAndReusesTerrainAssets', async (
     id: 'UFO1A',
     name: 'UFO1A',
     map: 'MAPS/UFO1A.MAP',
+    routes: 'ROUTES/UFO1A.RMP',
     terrainSets: sets,
     palette: 'GEODATA/PALETTES.DAT',
   };
@@ -30,6 +31,8 @@ it('Repository_RepeatedFragmentLoads_DecodesDataAndReusesTerrainAssets', async (
   // Assert
   expect(first.map).toMatchObject({ width: 2, height: 1, levels: 2 });
   expect(first.map.tiles[3]).toBe(0);
+  expect(first.routes.map((node) => node.id)).toEqual([0, 1, 2, 3, 4]);
+  expect(first.routeDiagnostics).toEqual([]);
   expect(first.terrainSets[1].sprites).toHaveLength(3);
   expect(second.terrainSets[1]).toBe(first.terrainSets[1]);
   expect(
@@ -42,6 +45,60 @@ it('Repository_RepeatedFragmentLoads_DecodesDataAndReusesTerrainAssets', async (
     request.mock.calls.filter(([url]) => url.includes('UFO1.PCK')),
   ).toHaveLength(1);
 });
+
+it.each(['missing', 'malformed', 'unreadable', 'empty'])(
+  'Repository_Routes_%s_KeepsTerrainUsable',
+  async (mode) => {
+    // Arrange
+    const { files } = createBinaryFixture();
+    const manifest = {
+      id: 'UFO1A',
+      name: 'UFO1A',
+      map: 'MAPS/UFO1A.MAP',
+      routes: mode === 'missing' ? null : 'ROUTES/UFO1A.RMP',
+      palette: 'GEODATA/PALETTES.DAT',
+      terrainSets: ['BLANKS', 'UFO1'].map((name) => ({
+        name,
+        mcd: `TERRAIN/${name}.MCD`,
+        pck: `TERRAIN/${name}.PCK`,
+        tab: `TERRAIN/${name}.TAB`,
+      })),
+    };
+    const request = vi.fn(async (url) => {
+      if (!url.includes('/assets/')) {
+        return Response.json(manifest);
+      }
+
+      const id = decodeURIComponent(url.split('/assets/')[1]);
+      if (id.startsWith('ROUTES/')) {
+        if (mode === 'unreadable') {
+          return Response.json(
+            { error: { message: 'Route asset missing.' } },
+            { status: 404 },
+          );
+        }
+
+        return new Response(new Uint8Array(mode === 'malformed' ? 25 : 0));
+      }
+
+      return new Response(files.get(id));
+    });
+    // Act
+    const result = await createHttpRepository({ fetch: request }).loadFragment(
+      'UFO1A',
+    );
+    // Assert
+    expect(result.map.width).toBe(2);
+    expect(result.terrainSets).toHaveLength(2);
+    expect(result.routes).toEqual([]);
+    expect(result.routeDiagnostics).toHaveLength(mode === 'empty' ? 0 : 1);
+    if (mode === 'missing') {
+      expect(request.mock.calls.some(([url]) => url.includes('ROUTES'))).toBe(
+        false,
+      );
+    }
+  },
+);
 
 it('Repository_Catalog_UsesGameRoutesUnderConfiguredBaseUrl', async () => {
   // Arrange

@@ -17,11 +17,17 @@ try {
     (fragment) => fragment.status === 'available',
   );
   const failures = [];
+  const routeWarnings = [];
   let tiles = 0;
+  let nodes = 0;
   for (const fragment of available) {
     try {
       const { map } = await editor.loadFragment(fragment.id);
       tiles += map.width * map.height * map.levels;
+      nodes += map.nodes.length;
+      if (map.routeDiagnostics.length) {
+        routeWarnings.push({ id: fragment.id, messages: map.routeDiagnostics });
+      }
     } catch (error) {
       failures.push({ id: fragment.id, message: error.message });
     }
@@ -34,6 +40,8 @@ try {
         mapped: available.length,
         validated: available.length - failures.length,
         tiles,
+        nodes,
+        routeWarnings,
         unavailable: fragments
           .filter((fragment) => fragment.status !== 'available')
           .map(({ id, status }) => ({ id, status })),

@@ -44,9 +44,61 @@ it('Api_SyntheticInstallation_LoadsDomainThroughRealHttpAndListsUnmappedFiles', 
     levels: 2,
   });
   expect(loaded.map.parts).toHaveLength(4);
+  expect(loaded.map.nodeTiles['1,0,0'].nodes.map((node) => node.id)).toEqual([
+    0, 1, 2,
+  ]);
+  expect(loaded.map.routeDiagnostics).toEqual([]);
   expect(unavailable.status).toBe(409);
   expect((await unavailable.json()).error.message).toMatch(/mapping/);
 });
+
+it('Api_RouteAsset_ReturnsRegisteredBinaryAndProtectsAgainstSymlinkEscape', async () => {
+  // Arrange
+  const fixture = createBinaryFixture();
+  const { url, root } = await startFixture(fixture.files);
+  const manifest = await fetch(`${url}/api/v1/game/fragments/UFO1A`).then(
+    (response) => response.json(),
+  );
+  const routeUrl = `${url}/api/v1/assets/${manifest.routes}`;
+  // Act
+  const response = await fetch(routeUrl);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const secret = path.join(root, 'outside.rmp');
+  await writeFile(secret, new Uint8Array(24));
+  const resource = path.join(root, 'game/ROUTES/UFO1A.RMP');
+  await rm(resource);
+  await symlink(secret, resource);
+  const escaped = await fetch(routeUrl);
+  // Assert
+  expect(bytes).toEqual(fixture.files.get('ROUTES/UFO1A.RMP'));
+  expect(response.headers.get('Content-Type')).toContain(
+    'application/octet-stream',
+  );
+  expect(escaped.status).toBe(403);
+});
+
+it.each(['missing', 'malformed'])(
+  'Api_Routes_%s_DoesNotBlockTerrain',
+  async (mode) => {
+    // Arrange
+    const fixture = createBinaryFixture();
+    if (mode === 'missing') {
+      fixture.files.delete('ROUTES/UFO1A.RMP');
+    } else {
+      fixture.files.set('ROUTES/UFO1A.RMP', new Uint8Array(25));
+    }
+
+    const { url } = await startFixture(fixture.files);
+    // Act
+    const loaded = await createEditor(
+      createHttpRepository({ baseUrl: `${url}/api/v1` }),
+    ).loadFragment('UFO1A');
+    // Assert
+    expect(loaded.map.id).toBe('UFO1A');
+    expect(loaded.map.nodes).toEqual([]);
+    expect(loaded.map.routeDiagnostics).toHaveLength(1);
+  },
+);
 
 it('Api_MissingTerrain_ReportsOnlyAffectedFragmentUnavailable', async () => {
   // Arrange

@@ -1,5 +1,10 @@
 const lineWidth = 2;
 const baseColor = [252, 120, 120];
+const colors = {
+  selection: { base: baseColor, light: [255, 255, 255], steady: 1 },
+  spawn: { base: [250, 204, 21], light: [255, 244, 153], steady: 0 },
+  patrol: { base: [30, 64, 175], light: [96, 165, 250], steady: 0 },
+};
 const pulseDuration = 2000;
 const backPaths = [
   [
@@ -46,13 +51,14 @@ const outlineBounds = {
 export function drawTileSelector(
   context,
   point,
-  { front, elapsed, animate = true },
+  { front, elapsed, animate = true, kind = 'selection', label },
 ) {
+  const palette = colors[kind];
   const blend = animate
     ? (1 - Math.cos((elapsed / pulseDuration) * Math.PI * 2)) / 2
-    : 1;
-  const color = baseColor.map((channel) =>
-    Math.round(channel + (255 - channel) * blend),
+    : palette.steady;
+  const color = palette.base.map((channel, index) =>
+    Math.round(channel + (palette.light[index] - channel) * blend),
   );
   context.save();
   context.translate(point.x, point.y);
@@ -69,6 +75,23 @@ export function drawTileSelector(
   }
 
   context.stroke();
+  if (front && label !== undefined) {
+    const text = String(label);
+    context.font = 'bold 8px monospace';
+    const size = Math.min(
+      8,
+      (8 * 14) / Math.max(1, context.measureText(text).width),
+    );
+    context.font = `bold ${size}px monospace`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.lineWidth = 1.4;
+    context.strokeStyle = '#10181c';
+    context.fillStyle = `rgb(${color.join(', ')})`;
+    context.strokeText(text, 16, 9.5);
+    context.fillText(text, 16, 9.5);
+  }
+
   context.restore();
 }
 

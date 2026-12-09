@@ -60,6 +60,12 @@ it('Viewer_BuiltApplication_LoadsRealApiRendersAndSupportsKeyboard', async () =>
   await canvas.waitFor();
   await canvas.focus();
   await page.keyboard.press('ArrowRight');
+  await page
+    .getByRole('complementary', { name: 'Route node inspector' })
+    .waitFor();
+  const groundNodes = await page
+    .locator('section[aria-label^="Node "]')
+    .count();
   await page.keyboard.press('PageUp');
   await page.waitForFunction(() =>
     document.querySelector('[role="status"]').textContent.includes('Z 1'),
@@ -83,6 +89,13 @@ it('Viewer_BuiltApplication_LoadsRealApiRendersAndSupportsKeyboard', async () =>
       .isDisabled(),
   ).toBe(true);
   expect(await page.getByRole('status').textContent()).toContain('X 1');
+  expect(groundNodes).toBe(3);
+  expect(await page.locator('section[aria-label^="Node "]').count()).toBe(2);
+  expect(
+    await page
+      .getByRole('complementary', { name: 'Route node inspector' })
+      .textContent(),
+  ).toContain('Patrol only');
   expect(errors).toEqual([]);
   for (const width of [1440, 1024, 850]) {
     await page.setViewportSize({ width, height: 900 });

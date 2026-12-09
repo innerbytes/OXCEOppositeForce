@@ -1,6 +1,6 @@
 # Opposite Force Map Editor
 
-Desktop viewer for original UFO: Enemy Unknown / X-COM: UFO Defense map fragments. Browse terrain, play its original animations, change floors, and select tiles. This iteration is read only; route/spawn metadata and editing are not displayed.
+Desktop viewer for original UFO: Enemy Unknown / X-COM: UFO Defense map fragments. Browse animated terrain, change floors, and inspect route/spawn nodes. Viewing and inspection are read only.
 
 ## Setup
 
@@ -11,7 +11,7 @@ pnpm install
 cp paths.example.yml paths.yml
 ```
 
-Set `XCOM` in `paths.yml` to the game directory containing `MAPS`, `TERRAIN`, `GEODATA`, and `UFOGRAPH`. `MapViewer` optionally points to the legacy C# MapView checkout for development reference. `paths.yml` is local and ignored by Git.
+Set `XCOM` in `paths.yml` to the game directory containing `MAPS`, `TERRAIN`, `GEODATA`, and `UFOGRAPH`, with original route files in `ROUTES`. `MapViewer` optionally points to the legacy C# MapView checkout for development reference. `paths.yml` is local and ignored by Git.
 
 ```sh
 pnpm dev
@@ -35,7 +35,9 @@ For the built viewer, run `pnpm build`, then `pnpm start` and open [localhost:30
 
 Levels show the active floor and everything below it. Coordinates are zero-based, with Z = 0 at ground level. Focus the viewport to use its shortcuts.
 
-Only one UFO installation is shown. Every installed MAP file appears; files without a verified terrain mapping are under **Uncatalogued** and cannot be previewed. TFTD and modded game installations are outside this version's supported data.
+Active-floor node markers are yellow for spawn-capable nodes and deep blue for patrol-only nodes. Select their tile to inspect all its nodes on the right. A single spawn node shows its ID; `*2`, `*3`, etc. indicate multiple nodes on the same tile. Only selected markers pulse. Route warnings do not prevent terrain viewing. Custom mod spawn rules are not loaded.
+
+Only one UFO installation is shown. Fragments without a verified terrain mapping are hidden from the catalog. TFTD and modded game installations are outside this version's supported data.
 
 ## Checks
 

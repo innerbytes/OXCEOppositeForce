@@ -13,6 +13,10 @@ export function getVisibleMapBounds({ map, assets, activeLevel, selection }) {
     for (let y = 0; y < map.height; y++) {
       for (let x = 0; x < map.width; x++) {
         const point = projectTile(x, y, z);
+        if (z === activeLevel && map.nodeTiles?.[`${x},${y},${z}`]) {
+          includeSelector(point);
+        }
+
         const offset = ((z * map.height + y) * map.width + x) * 4;
         for (const reference of map.tiles.subarray(offset, offset + 4)) {
           if (!reference) {
@@ -34,15 +38,18 @@ export function getVisibleMapBounds({ map, assets, activeLevel, selection }) {
   }
 
   if (selection) {
-    const point = projectTile(selection.x, selection.y, selection.z);
+    includeSelector(projectTile(selection.x, selection.y, selection.z));
+  }
+
+  return bounds;
+
+  function includeSelector(point) {
     const selector = getTileSelectorBounds(point);
     bounds.left = Math.min(bounds.left, selector.left);
     bounds.right = Math.max(bounds.right, selector.right);
     bounds.top = Math.min(bounds.top, selector.top);
     bounds.bottom = Math.max(bounds.bottom, selector.bottom);
   }
-
-  return bounds;
 
   function include(pixels, x, y) {
     if (!pixels) {

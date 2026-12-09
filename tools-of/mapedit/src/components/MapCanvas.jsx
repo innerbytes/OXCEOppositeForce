@@ -47,7 +47,7 @@ export function MapCanvas() {
         className={styles.canvas}
         tabIndex={0}
         role="img"
-        aria-label={`${map.name} isometric map, level ${activeLevel + 1} of ${map.levels}. Click to select a tile, or use arrow keys. Page Up and Page Down change levels. WASD pans, plus and minus zoom, Home fits, and Escape clears selection.`}
+        aria-label={`${map.name} isometric map, level ${activeLevel + 1} of ${map.levels}. Click to select a tile, or use arrow keys. Selecting a node tile opens the read-only inspector. Page Up and Page Down change levels. WASD pans, plus and minus zoom, Home fits, and Escape clears selection.`}
       >
         Your browser needs Canvas 2D support to display this map.
       </canvas>
@@ -58,6 +58,30 @@ export function MapCanvas() {
       <div className={styles.viewportHint} aria-hidden="true">
         SPACE + DRAG TO PAN <span>·</span> SCROLL TO ZOOM
       </div>
+      <div className={styles.nodeLegend} aria-label="Node marker legend">
+        <span>
+          <i className={styles.spawnMarker} />
+          Spawn
+        </span>
+        <span>
+          <i className={styles.patrolMarker} />
+          Patrol only
+        </span>
+        <span>*N = nodes on tile</span>
+      </div>
+      {map.routeDiagnostics?.length > 0 && (
+        <details className={styles.routeWarnings}>
+          <summary>
+            {map.routeDiagnostics.length} route{' '}
+            {map.routeDiagnostics.length === 1 ? 'warning' : 'warnings'}
+          </summary>
+          <ul>
+            {map.routeDiagnostics.map((message, index) => (
+              <li key={index}>{message}</li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

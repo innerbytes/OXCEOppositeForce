@@ -39,12 +39,30 @@ it('GameDataService_InstalledFragment_ReturnsGameCatalogAndManifest', async () =
     id: 'UFO1A',
     name: 'UFO1A',
     map: Buffer.from('MAPS/UFO1A.MAP').toString('base64url'),
+    routes: Buffer.from('ROUTES/UFO1A.RMP').toString('base64url'),
     palette: Buffer.from('GEODATA/PALETTES.DAT').toString('base64url'),
   });
   expect(manifest.terrainSets.map((set) => set.name)).toEqual([
     'BLANKS',
     'UFO1',
   ]);
+});
+
+it('GameDataService_MissingRoutes_KeepsFragmentAvailableWithNullRouteAsset', async () => {
+  // Arrange
+  const fixture = createBinaryFixture();
+  fixture.files.delete('ROUTES/UFO1A.RMP');
+  const { configurationFile } = await createInstallation(
+    cleanup,
+    fixture.files,
+  );
+  const installation = await discoverInstallation(configurationFile);
+  service.initialize(installation, await buildCatalog(installation));
+  // Act
+  const fragment = service.getFragment('UFO1A');
+  // Assert
+  expect(fragment.routes).toBeNull();
+  expect(service.listFragments()[0].status).toBe('available');
 });
 
 it('GameDataService_UnavailableFragments_ReportsBusinessReasonsWithoutHttpStatuses', async () => {
